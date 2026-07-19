@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#0f766e">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Transit Collector">
+    <meta name="description" content="Offline-first field capture for Klang Valley transit observations.">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="./assets/icon-192.png">
+    <link rel="stylesheet" href="./styles.css">
+    <title>Transit Field Data Collector</title>
+  </head>
+  <body>
+    <header class="app-bar">
+      <button id="home-nav" class="icon-button" type="button" aria-label="Go to home">TF</button>
+      <div class="app-heading">
+        <strong>Transit Field Data Collector</strong>
+        <span id="app-subtitle">Offline field recorder</span>
+      </div>
+      <span id="gps-indicator" class="status-pill status-acquiring" role="status">GPS…</span>
+    </header>
+
+    <main id="app" tabindex="-1">
+      <section id="home-view" class="view" aria-labelledby="home-title">
+        <div class="hero-card">
+          <p class="eyebrow">Klang Valley · Offline-first</p>
+          <h1 id="home-title">What are you collecting?</h1>
+          <p>Every tap is saved on this device immediately. No account or connection is needed.</p>
+        </div>
+
+        <section id="resume-section" class="resume-card hidden" aria-labelledby="resume-title">
+          <h2 id="resume-title">Unfinished session</h2>
+          <div id="resume-list"></div>
+        </section>
+
+        <div class="home-actions">
+          <button id="start-route" class="mode-button route-mode" type="button">
+            <span class="mode-icon" aria-hidden="true">●—●</span>
+            <span>Route Collection</span>
+            <small>Fast one-tap journey events</small>
+          </button>
+          <button id="start-station" class="mode-button station-mode" type="button">
+            <span class="mode-icon" aria-hidden="true">✓</span>
+            <span>Station Survey</span>
+            <small>Facilities and interchange checklist</small>
+          </button>
+          <button class="mode-button bus-mode" type="button" disabled>
+            <span class="mode-icon" aria-hidden="true">BUS</span>
+            <span>Bus Collection</span>
+            <small>Coming soon</small>
+          </button>
+        </div>
+
+        <button id="open-export" class="wide-button secondary-button" type="button">Export or restore data</button>
+        <p id="storage-status" class="quiet center-text"></p>
+      </section>
+
+      <section id="route-view" class="view hidden" aria-labelledby="route-title">
+        <header class="session-header route-session-header">
+          <div class="route-header-main">
+            <p class="eyebrow">Route Collection</p>
+            <h1 id="route-title" class="visually-hidden">Route Collection</h1>
+            <div class="route-meta-controls">
+              <label>Line
+                <select id="route-line-picker">
+                  <option value="PY">PY</option><option value="KG">KG</option>
+                  <option value="SA">SA</option><option value="KTM">KTM</option>
+                  <option value="OTHER">Other</option>
+                </select>
+              </label>
+              <label>Direction
+                <input id="route-direction" placeholder="Direction">
+              </label>
+            </div>
+          </div>
+          <div class="elapsed-block"><span>Elapsed</span><strong id="route-elapsed">00:00:00</strong></div>
+        </header>
+
+        <aside id="nearest-banner" class="suggestion-banner hidden">
+          <span id="nearest-text"></span>
+          <button id="nearest-confirm" type="button">Use station</button>
+          <button id="nearest-dismiss" class="text-button" type="button">Dismiss</button>
+        </aside>
+
+        <div class="log-heading">
+          <h2>Running log</h2>
+          <span id="route-count" class="count-badge">0 points</span>
+        </div>
+        <ol id="route-log" class="event-log" aria-live="polite"></ol>
+        <div id="route-empty" class="empty-state">
+          <strong>Ready for the first station.</strong>
+          <span>Tap STATION as you arrive. Naming happens after the timestamp is safe.</span>
+        </div>
+
+        <div class="capture-spacer" aria-hidden="true"></div>
+        <section class="capture-pad" aria-label="Route capture controls">
+          <div class="crowding-control" aria-label="Crowding for the next station">
+            <span>Crowding</span>
+            <button type="button" data-crowding="empty">Empty</button>
+            <button type="button" data-crowding="ok">OK</button>
+            <button type="button" data-crowding="packed">Packed</button>
+          </div>
+          <button id="capture-station" class="station-capture" type="button">STATION</button>
+          <div class="secondary-captures">
+            <button type="button" data-event="doors_open">Doors Open</button>
+            <button type="button" data-event="doors_closed">Doors Closed</button>
+            <button type="button" data-event="transfer_walk_start">Transfer Start</button>
+            <button type="button" data-event="transfer_walk_end">Transfer End</button>
+            <button id="pause-resume" type="button" data-event="pause">Pause</button>
+          </div>
+          <div class="utility-captures">
+            <button id="capture-anomaly" class="warning-button" type="button">⚠ Anomaly</button>
+            <button id="capture-photo" type="button">▣ Camera</button>
+            <button id="undo-route" type="button" disabled>↶ Undo</button>
+            <button id="end-route" class="danger-text" type="button">End</button>
+          </div>
+        </section>
+      </section>
+
+      <section id="survey-view" class="view hidden" aria-labelledby="survey-title">
+        <header class="session-header">
+          <div>
+            <p class="eyebrow">Autosaved checklist</p>
+            <h1 id="survey-title">Station Survey</h1>
+          </div>
+          <span id="survey-save-state" class="status-pill status-ok">Saved</span>
+        </header>
+        <form id="survey-form" novalidate></form>
+        <div class="survey-actions">
+          <button id="survey-photo" class="wide-button secondary-button" type="button">Add station photo</button>
+          <button id="complete-survey" class="wide-button primary-button" type="button">Complete survey</button>
+          <button id="complete-another" class="wide-button secondary-button" type="button">Complete and survey another</button>
+          <button id="end-survey" class="wide-button danger-button" type="button">End station session</button>
+        </div>
+      </section>
+
+      <section id="export-view" class="view hidden" aria-labelledby="export-title">
+        <header class="session-header">
+          <div>
+            <p class="eyebrow">Portable, human-readable files</p>
+            <h1 id="export-title">Export &amp; Restore</h1>
+          </div>
+          <button id="export-home" class="text-button" type="button">Home</button>
+        </header>
+
+        <div id="quality-summary" class="quality-grid"></div>
+        <section class="form-card">
+          <label for="export-session">Session scope</label>
+          <select id="export-session"></select>
+          <button id="export-selected" class="wide-button primary-button" type="button">Share selected session</button>
+          <button id="export-all" class="wide-button secondary-button" type="button">Share all data</button>
+          <p class="quiet">Each export contains one CSV per table and one combined, re-importable JSON file.</p>
+        </section>
+
+        <section id="download-panel" class="form-card hidden">
+          <h2>Download files</h2>
+          <p>Your browser could not open a multi-file share sheet. Save the files below.</p>
+          <div id="download-links" class="download-links"></div>
+        </section>
+
+        <section class="form-card">
+          <h2>Restore a JSON export</h2>
+          <p>Records with matching IDs are updated; other local records are kept.</p>
+          <label class="file-button">
+            Choose combined JSON
+            <input id="import-json" type="file" accept="application/json,.json">
+          </label>
+          <p id="import-result" role="status"></p>
+        </section>
+      </section>
+    </main>
+
+    <dialog id="session-dialog" class="modal">
+      <form id="session-form" method="dialog">
+        <input id="session-mode" type="hidden">
+        <h2 id="session-dialog-title">Start collection</h2>
+        <label>Line
+          <select id="session-line" required>
+            <option value="PY">PY · MRT Putrajaya</option>
+            <option value="KG">KG · MRT Kajang</option>
+            <option value="SA">SA · LRT Shah Alam</option>
+            <option value="KTM">KTM Komuter</option>
+            <option value="OTHER">Other / mixed</option>
+          </select>
+        </label>
+        <label>Direction
+          <input id="session-direction" placeholder="e.g. Putrajaya Sentral bound">
+        </label>
+        <label>Weather note
+          <input id="session-weather" placeholder="Optional">
+        </label>
+        <label>Session note
+          <textarea id="session-note" rows="2" placeholder="Optional"></textarea>
+        </label>
+        <div class="dialog-actions">
+          <button value="cancel" class="secondary-button">Cancel</button>
+          <button id="confirm-session" value="default" class="primary-button">Start and save</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="station-dialog" class="modal">
+      <form id="station-name-form" method="dialog">
+        <h2>Name this station</h2>
+        <p class="capture-safe">✓ Timestamp already saved</p>
+        <label for="station-name-input">Station name</label>
+        <input id="station-name-input" autocomplete="off" placeholder="Type or choose; free text is allowed">
+        <div id="station-suggestions" class="station-suggestions"></div>
+        <div class="dialog-actions">
+          <button id="name-later" value="cancel" class="secondary-button">Later</button>
+          <button id="save-station-name" value="default" class="primary-button">Save name</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="anomaly-dialog" class="modal">
+      <form id="anomaly-form" method="dialog">
+        <h2>What happened?</h2>
+        <div class="quick-picks">
+          <button type="button" data-anomaly="skipped_station">Skipped station</button>
+          <button type="button" data-anomaly="station_closed">Station closed</button>
+          <button type="button" data-anomaly="signal_lost">Signal lost</button>
+          <button type="button" data-anomaly="gps_lost">GPS lost</button>
+          <button type="button" data-anomaly="service_disruption">Service disruption</button>
+          <button type="button" data-anomaly="other">Other</button>
+        </div>
+        <label>Note <textarea id="anomaly-note" rows="2" placeholder="Optional"></textarea></label>
+        <div class="dialog-actions"><button value="cancel" class="secondary-button">Cancel</button></div>
+      </form>
+    </dialog>
+
+    <dialog id="edit-dialog" class="modal">
+      <form id="edit-form" method="dialog">
+        <h2>Edit log entry</h2>
+        <input id="edit-id" type="hidden">
+        <label>Station name <input id="edit-station-name"></label>
+        <label>Note <textarea id="edit-note" rows="3"></textarea></label>
+        <div class="dialog-actions split-actions">
+          <button id="delete-entry" type="button" class="danger-button">Delete</button>
+          <span class="action-spacer"></span>
+          <button value="cancel" class="secondary-button">Cancel</button>
+          <button id="save-entry" value="default" class="primary-button">Save</button>
+        </div>
+      </form>
+    </dialog>
+
+    <input id="route-photo-input" class="visually-hidden" type="file" accept="image/*" capture="environment">
+    <input id="survey-photo-input" class="visually-hidden" type="file" accept="image/*" capture="environment">
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+    <noscript>This app requires JavaScript for offline data capture.</noscript>
+    <script type="module" src="./src/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,1063 @@
+{
+ "meta": {
+  "dataset": "klang-valley-stations-seed",
+  "version": "0.2.1",
+  "generated": "2026-07-18",
+  "source": "Field ride 2026-07-18 (73 log points, Kepong Sentral loop via Taman Naga Emas detour, Kajang Line, LRT3 out-and-back to Bandar Baru Klang). Station names/sequence/status verified in person. Coordinates PENDING merge from photo EXIF; fallback to Prasarana GTFS.",
+  "coordinate_policy": "lat/long are null until filled from photo EXIF (preferred) or official GTFS (fallback). Do NOT hand-fill from memory or third-party maps.",
+  "verification_legend": {
+   "field_verified": "observed in person on 2026-07-18",
+   "needs_verification": "true = confirm code/name spelling from station pillar photos or official source"
+  },
+  "coordinate_source": "Photo EXIF from 75-photo field set 2026-07-18, tiered by confidence. Underground stations flagged low/none - fill from GTFS or station-survey mode later.",
+  "photo_scan_result": "All 75 photos scanned 2026-07-18 for station codes: NOT recoverable (in-train display banners show names only; platform signboard codes too small/blurred). Station name spellings cross-confirmed against live log via display banners. Codes remain pending."
+ },
+ "lines": [
+  {
+   "code": "PY",
+   "name": "MRT Putrajaya Line",
+   "operator": "Rapid Rail"
+  },
+  {
+   "code": "KG",
+   "name": "MRT Kajang Line",
+   "operator": "Rapid Rail"
+  },
+  {
+   "code": "SA",
+   "name": "LRT3 Shah Alam Line",
+   "operator": "Rapid Rail",
+   "note": "Opened 2026-06-29; free rides until 2026-07-31 (observed). Newest line - treat all third-party data as suspect."
+  },
+  {
+   "code": "KTM",
+   "name": "KTM Komuter",
+   "operator": "KTMB"
+  }
+ ],
+ "stations": [
+  {
+   "name": "Kwasa Damansara",
+   "codes": {
+    "PY": "PY01",
+    "KG": "KG01"
+   },
+   "lines": [
+    "PY",
+    "KG"
+   ],
+   "lat": 3.176431,
+   "long": 101.572311,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": false,
+   "interchange": {
+    "type": "cross_platform_same_station",
+    "observed": "PY<->KG transfer, arrived 15:06 boarded 15:08"
+   },
+   "coord_confidence": "high",
+   "coord_photos": 1
+  },
+  {
+   "name": "Kwasa Sentral",
+   "codes": {
+    "KG": "KG02"
+   },
+   "lines": [
+    "KG"
+   ],
+   "lat": 3.170933,
+   "long": 101.565422,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": true,
+   "coord_confidence": "high",
+   "coord_photos": 1
+  },
+  {
+   "name": "Kota Damansara",
+   "codes": {
+    "KG": "KG03"
+   },
+   "lines": [
+    "KG"
+   ],
+   "lat": 3.149544,
+   "long": 101.577819,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": true,
+   "coord_confidence": "high",
+   "coord_photos": 1
+  },
+  {
+   "name": "Surian",
+   "codes": {
+    "KG": "KG04"
+   },
+   "lines": [
+    "KG"
+   ],
+   "lat": 3.149667,
+   "long": 101.59365,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": true,
+   "coord_confidence": "high",
+   "coord_photos": 1
+  },
+  {
+   "name": "Mutiara Damansara",
+   "codes": {
+    "KG": "KG05"
+   },
+   "lines": [
+    "KG"
+   ],
+   "lat": 3.1552,
+   "long": 101.608728,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": true,
+   "note": "Passed through 2026-07-18; timestamp not captured (message cut off)",
+   "coord_confidence": "high",
+   "coord_photos": 1
+  },
+  {
+   "name": "Bandar Utama",
+   "codes": {
+    "KG": "KG06",
+    "SA": null
+   },
+   "lines": [
+    "KG",
+    "SA"
+   ],
+   "lat": 3.145522,
+   "long": 101.61917,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": true,
+   "interchange": {
+    "type": "out_of_station_covered_bridge",
+    "walk_seconds_observed": 300,
+    "observed": "KG<->SA transfer walked both directions ~5 min (7 min first time incl. wayfinding detour, 5 min return)",
+    "covered": true
+   },
+   "coord_confidence": "high",
+   "coord_photos": 7
+  },
+  {
+   "name": "TTDI (Taman Tun Dr Ismail)",
+   "codes": {
+    "KG": "KG07"
+   },
+   "lines": [
+    "KG"
+   ],
+   "lat": 3.136575,
+   "long": 101.630944,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": true,
+   "coord_confidence": "high",
+   "coord_photos": 1
+  },
+  {
+   "name": "Phileo Damansara",
+   "codes": {
+    "KG": "KG08"
+   },
+   "lines": [
+    "KG"
+   ],
+   "lat": 3.129031,
+   "long": 101.642922,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": true,
+   "coord_confidence": "high",
+   "coord_photos": 1
+  },
+  {
+   "name": "Pusat Bandar Damansara",
+   "codes": {
+    "KG": "KG09"
+   },
+   "lines": [
+    "KG"
+   ],
+   "lat": 3.14355,
+   "long": 101.662208,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": true,
+   "coord_confidence": "high",
+   "coord_photos": 1
+  },
+  {
+   "name": "Semantan",
+   "codes": {
+    "KG": "KG10"
+   },
+   "lines": [
+    "KG"
+   ],
+   "lat": 3.150856,
+   "long": 101.669297,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": true,
+   "coord_confidence": "low",
+   "coord_photos": 1,
+   "coord_note": "underground/coarse cell-wifi positioning or contradictory fixes"
+  },
+  {
+   "name": "Muzium Negara",
+   "codes": {
+    "KG": null
+   },
+   "lines": [
+    "KG"
+   ],
+   "lat": 3.1372,
+   "long": 101.687819,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": true,
+   "interchange": {
+    "type": "linked",
+    "to": [
+     "KTM (KL Sentral vicinity)"
+    ],
+    "observed": "passed through only"
+   },
+   "coord_confidence": "low",
+   "coord_photos": 1,
+   "coord_note": "underground/coarse cell-wifi positioning or contradictory fixes"
+  },
+  {
+   "name": "Pasar Seni",
+   "codes": {
+    "KG": null
+   },
+   "lines": [
+    "KG"
+   ],
+   "lat": 3.145825,
+   "long": 101.684289,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": true,
+   "interchange": {
+    "type": "linked",
+    "to": [
+     "LRT Kelana Jaya Line",
+     "KTM"
+    ],
+    "observed": "passed through only - triple interchange, not timed"
+   },
+   "coord_confidence": "low",
+   "coord_photos": 1,
+   "coord_note": "underground/coarse cell-wifi positioning or contradictory fixes"
+  },
+  {
+   "name": "Merdeka",
+   "codes": {
+    "KG": null
+   },
+   "lines": [
+    "KG"
+   ],
+   "lat": null,
+   "long": null,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": true
+  },
+  {
+   "name": "Bukit Bintang",
+   "codes": {
+    "KG": null
+   },
+   "lines": [
+    "KG"
+   ],
+   "lat": 3.146428,
+   "long": 101.710869,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": true,
+   "coord_confidence": "low",
+   "coord_photos": 1,
+   "coord_note": "underground/coarse cell-wifi positioning or contradictory fixes"
+  },
+  {
+   "name": "Tun Razak Exchange (TRX)",
+   "codes": {
+    "PY": "PY23",
+    "KG": null
+   },
+   "lines": [
+    "PY",
+    "KG"
+   ],
+   "lat": 3.132068,
+   "long": 101.722984,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": true,
+   "interchange": {
+    "type": "same_station_short_walk",
+    "walk_seconds_observed": 60,
+    "observed": "PY<->KG transfer: near-zero walk, total ~4 min arrival-to-departure incl. platform wait (2026-07-18 11:18-11:22)",
+    "covered": true
+   },
+   "coord_confidence": "low",
+   "coord_photos": 2,
+   "coord_note": "underground/coarse cell-wifi positioning or contradictory fixes"
+  },
+  {
+   "name": "Kepong Sentral",
+   "codes": {
+    "PY": "PY08",
+    "KTM": null
+   },
+   "lines": [
+    "PY",
+    "KTM"
+   ],
+   "lat": null,
+   "long": null,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": true,
+   "interchange": {
+    "type": "out_of_station_walk",
+    "to": [
+     "KTM"
+    ],
+    "note": "MRT and KTM are separate nearby stations"
+   }
+  },
+  {
+   "name": "Metro Prima",
+   "codes": {
+    "PY": "PY09"
+   },
+   "lines": [
+    "PY"
+   ],
+   "lat": null,
+   "long": null,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": false
+  },
+  {
+   "name": "Kepong Baru",
+   "codes": {
+    "PY": "PY10"
+   },
+   "lines": [
+    "PY"
+   ],
+   "lat": null,
+   "long": null,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": false
+  },
+  {
+   "name": "Jinjang",
+   "codes": {
+    "PY": "PY11"
+   },
+   "lines": [
+    "PY"
+   ],
+   "lat": null,
+   "long": null,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": false
+  },
+  {
+   "name": "Sri Delima",
+   "codes": {
+    "PY": "PY12"
+   },
+   "lines": [
+    "PY"
+   ],
+   "lat": 3.206703,
+   "long": 101.666375,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": false,
+   "coord_confidence": "high",
+   "coord_photos": 1
+  },
+  {
+   "name": "Kampung Batu",
+   "codes": {
+    "PY": "PY13"
+   },
+   "lines": [
+    "PY"
+   ],
+   "lat": 3.206014,
+   "long": 101.675353,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": false,
+   "interchange": {
+    "type": "linked",
+    "to": [
+     "KTM"
+    ],
+    "observed": "passed through only"
+   },
+   "coord_confidence": "high",
+   "coord_photos": 1
+  },
+  {
+   "name": "Kentonmen",
+   "codes": {
+    "PY": "PY14"
+   },
+   "lines": [
+    "PY"
+   ],
+   "lat": 3.194864,
+   "long": 101.681,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": false,
+   "coord_confidence": "high",
+   "coord_photos": 1
+  },
+  {
+   "name": "Jalan Ipoh",
+   "codes": {
+    "PY": "PY15"
+   },
+   "lines": [
+    "PY"
+   ],
+   "lat": 3.190036,
+   "long": 101.681008,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": false,
+   "platform_type": "transition_to_underground",
+   "note": "Line dips underground around here (reported half-sunken); verify exact transition from ride photos",
+   "coord_confidence": "high",
+   "coord_photos": 1
+  },
+  {
+   "name": "Sentul Barat",
+   "codes": {
+    "PY": "PY16"
+   },
+   "lines": [
+    "PY"
+   ],
+   "lat": 3.188383,
+   "long": 101.681481,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": false,
+   "platform_type": "underground",
+   "coord_confidence": "low",
+   "coord_photos": 1,
+   "coord_note": "underground/coarse cell-wifi positioning or contradictory fixes"
+  },
+  {
+   "name": "Titiwangsa",
+   "codes": {
+    "PY": "PY17"
+   },
+   "lines": [
+    "PY"
+   ],
+   "lat": null,
+   "long": null,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": false,
+   "platform_type": "underground",
+   "interchange": {
+    "type": "linked",
+    "to": [
+     "KL Monorail",
+     "LRT Ampang/Sri Petaling"
+    ],
+    "observed": "passed through only"
+   }
+  },
+  {
+   "name": "Hospital Kuala Lumpur",
+   "codes": {
+    "PY": "PY18"
+   },
+   "lines": [
+    "PY"
+   ],
+   "lat": null,
+   "long": null,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": false,
+   "platform_type": "underground"
+  },
+  {
+   "name": "Raja Uda",
+   "codes": {
+    "PY": "PY19"
+   },
+   "lines": [
+    "PY"
+   ],
+   "lat": 3.168197,
+   "long": 101.710197,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": false,
+   "platform_type": "underground",
+   "coord_confidence": "low",
+   "coord_photos": 1,
+   "coord_note": "underground/coarse cell-wifi positioning or contradictory fixes"
+  },
+  {
+   "name": "Ampang Park",
+   "codes": {
+    "PY": "PY20"
+   },
+   "lines": [
+    "PY"
+   ],
+   "lat": 3.162889,
+   "long": 101.716667,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": false,
+   "platform_type": "underground",
+   "interchange": {
+    "type": "linked",
+    "to": [
+     "LRT Kelana Jaya Line"
+    ],
+    "observed": "passed through only"
+   },
+   "coord_confidence": "low",
+   "coord_photos": 1,
+   "coord_note": "underground/coarse cell-wifi positioning or contradictory fixes"
+  },
+  {
+   "name": "Persiaran KLCC",
+   "codes": {
+    "PY": "PY21"
+   },
+   "lines": [
+    "PY"
+   ],
+   "lat": 3.16175,
+   "long": 101.717697,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": false,
+   "platform_type": "underground",
+   "coord_confidence": "low",
+   "coord_photos": 1,
+   "coord_note": "underground/coarse cell-wifi positioning or contradictory fixes"
+  },
+  {
+   "name": "Conlay",
+   "codes": {
+    "PY": "PY22"
+   },
+   "lines": [
+    "PY"
+   ],
+   "lat": 3.153092,
+   "long": 101.718361,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": false,
+   "platform_type": "underground",
+   "coord_confidence": "low",
+   "coord_photos": 1,
+   "coord_note": "underground/coarse cell-wifi positioning or contradictory fixes"
+  },
+  {
+   "name": "Chan Sow Lin",
+   "codes": {
+    "PY": "PY24"
+   },
+   "lines": [
+    "PY"
+   ],
+   "lat": 3.093664,
+   "long": 101.704103,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": false,
+   "interchange": {
+    "type": "linked",
+    "to": [
+     "LRT Ampang/Sri Petaling"
+    ],
+    "observed": "passed through only"
+   },
+   "coord_confidence": "low",
+   "coord_photos": 3,
+   "coord_note": "underground/coarse cell-wifi positioning or contradictory fixes"
+  },
+  {
+   "name": "Bandar Malaysia Utara",
+   "codes": {
+    "PY": "PY25"
+   },
+   "lines": [
+    "PY"
+   ],
+   "lat": null,
+   "long": null,
+   "operational_status": "passthrough_only",
+   "field_verified": true,
+   "needs_verification": false,
+   "note": "NON-OPERATIONAL as of 2026-07-18. Trains pass through without stopping (observed both directions). Built but mothballed. High-value anomaly: official station lists may show as active."
+  },
+  {
+   "name": "Bandar Malaysia Selatan",
+   "codes": {
+    "PY": "PY26"
+   },
+   "lines": [
+    "PY"
+   ],
+   "lat": null,
+   "long": null,
+   "operational_status": "passthrough_only",
+   "field_verified": true,
+   "needs_verification": false,
+   "note": "NON-OPERATIONAL as of 2026-07-18. Same as Bandar Malaysia Utara."
+  },
+  {
+   "name": "Kuchai",
+   "codes": {
+    "PY": "PY27"
+   },
+   "lines": [
+    "PY"
+   ],
+   "lat": 3.085972,
+   "long": 101.694465,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": false,
+   "coord_confidence": "high",
+   "coord_photos": 2
+  },
+  {
+   "name": "Taman Naga Emas",
+   "codes": {
+    "PY": "PY28"
+   },
+   "lines": [
+    "PY"
+   ],
+   "lat": 3.0776,
+   "long": 101.699395,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": false,
+   "coord_confidence": "high",
+   "coord_photos": 4
+  },
+  {
+   "name": "Kampung Selamat",
+   "codes": {
+    "PY": "PY02"
+   },
+   "lines": [
+    "PY"
+   ],
+   "lat": 3.197367,
+   "long": 101.578347,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": true,
+   "coord_confidence": "high",
+   "coord_photos": 1
+  },
+  {
+   "name": "Sungai Buloh",
+   "codes": {
+    "PY": "PY03",
+    "KTM": null
+   },
+   "lines": [
+    "PY",
+    "KTM"
+   ],
+   "lat": 3.206697,
+   "long": 101.581933,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": true,
+   "interchange": {
+    "type": "linked",
+    "to": [
+     "KTM"
+    ],
+    "observed": "passed through only"
+   },
+   "coord_confidence": "high",
+   "coord_photos": 1
+  },
+  {
+   "name": "Damansara Damai",
+   "codes": {
+    "PY": "PY04"
+   },
+   "lines": [
+    "PY"
+   ],
+   "lat": 3.199772,
+   "long": 101.592225,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": true,
+   "coord_confidence": "high",
+   "coord_photos": 1
+  },
+  {
+   "name": "Sri Damansara Barat",
+   "codes": {
+    "PY": "PY05"
+   },
+   "lines": [
+    "PY"
+   ],
+   "lat": 3.199525,
+   "long": 101.609939,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": true,
+   "note": "Mobile signal dropout observed here 2026-07-18 ~15:18 (message failed to send). Candidate coverage-gap zone.",
+   "coord_confidence": "high",
+   "coord_photos": 1
+  },
+  {
+   "name": "Sri Damansara Sentral",
+   "codes": {
+    "PY": "PY06"
+   },
+   "lines": [
+    "PY"
+   ],
+   "lat": 3.198722,
+   "long": 101.620942,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": true,
+   "coord_confidence": "high",
+   "coord_photos": 1
+  },
+  {
+   "name": "Sri Damansara Timur",
+   "codes": {
+    "PY": "PY07"
+   },
+   "lines": [
+    "PY"
+   ],
+   "lat": 3.206531,
+   "long": 101.627228,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": true,
+   "interchange": {
+    "type": "out_of_station_walk",
+    "to": [
+     "KTM Kepong Sentral"
+    ],
+    "walk_seconds_observed": 150,
+    "observed": "Walked 2026-07-18: ~2-3 min to Kepong Sentral KTM. Useful last-mile link most planners miss.",
+    "covered": null
+   },
+   "coord_confidence": "high",
+   "coord_photos": 1
+  },
+  {
+   "name": "Kayu Ara",
+   "codes": {
+    "SA": null
+   },
+   "lines": [
+    "SA"
+   ],
+   "lat": 3.135055,
+   "long": 101.616676,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": true,
+   "coord_confidence": "high",
+   "coord_photos": 2
+  },
+  {
+   "name": "BU11",
+   "codes": {
+    "SA": null
+   },
+   "lines": [
+    "SA"
+   ],
+   "lat": 3.131221,
+   "long": 101.601936,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": true,
+   "note": "Confirm official name styling (BU11 / Bandar Utama BU11) from pillar photo",
+   "coord_confidence": "high",
+   "coord_photos": 2
+  },
+  {
+   "name": "Damansara Idaman",
+   "codes": {
+    "SA": null
+   },
+   "lines": [
+    "SA"
+   ],
+   "lat": 3.121975,
+   "long": 101.594245,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": true,
+   "coord_confidence": "high",
+   "coord_photos": 2
+  },
+  {
+   "name": "Subang",
+   "codes": {
+    "SA": null
+   },
+   "lines": [
+    "SA"
+   ],
+   "lat": 3.106039,
+   "long": 101.591393,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": true,
+   "coord_confidence": "high",
+   "coord_photos": 2
+  },
+  {
+   "name": "Glenmarie 2",
+   "codes": {
+    "SA": null
+   },
+   "lines": [
+    "SA"
+   ],
+   "lat": 3.095631,
+   "long": 101.58915,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": true,
+   "interchange": {
+    "type": "out_of_station_covered_walkway",
+    "to": [
+     "LRT Kelana Jaya Line (Glenmarie)"
+    ],
+    "walk_seconds_observed": null,
+    "observed": "Interchange present; walk NOT timed on 2026-07-18 (did not transfer). Target for next field trip.",
+    "covered": true
+   },
+   "coord_confidence": "high",
+   "coord_photos": 1
+  },
+  {
+   "name": "Kerjaya",
+   "codes": {
+    "SA": null
+   },
+   "lines": [
+    "SA"
+   ],
+   "lat": 3.082448,
+   "long": 101.561302,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": true,
+   "note": "Hop asymmetry observed: Kerjaya->Stadium Shah Alam 3 min outbound / Stadium->Kerjaya 2 min return, but Glenmarie 2->Kerjaya 7 min outbound and Kerjaya->Glenmarie 2 7 min return - likely a genuinely long segment",
+   "coord_confidence": "high",
+   "coord_photos": 2
+  },
+  {
+   "name": "Stadium Shah Alam",
+   "codes": {
+    "SA": null
+   },
+   "lines": [
+    "SA"
+   ],
+   "lat": 3.080356,
+   "long": 101.548017,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": true,
+   "platform_type": "underground_or_transition",
+   "note": "Research says underground section here; verify extent from photos/next trip",
+   "coord_confidence": "low",
+   "coord_photos": 2,
+   "coord_note": "underground/coarse cell-wifi positioning or contradictory fixes"
+  },
+  {
+   "name": "Dato Menteri",
+   "codes": {
+    "SA": null
+   },
+   "lines": [
+    "SA"
+   ],
+   "lat": 3.069821,
+   "long": 101.520745,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": true,
+   "platform_type": "disputed",
+   "note": "DISCREPANCY: pre-trip research suggested underground; field observation 2026-07-18 says NOT underground. Field observation takes precedence pending photo confirmation. Also confirm official name (Persiaran Dato' Menteri?)",
+   "coord_confidence": "high",
+   "coord_photos": 2
+  },
+  {
+   "name": "UITM Shah Alam",
+   "codes": {
+    "SA": null
+   },
+   "lines": [
+    "SA"
+   ],
+   "lat": 3.062595,
+   "long": 101.501193,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": true,
+   "coord_confidence": "high",
+   "coord_photos": 2
+  },
+  {
+   "name": "Seksyen 7 Shah Alam",
+   "codes": {
+    "SA": null
+   },
+   "lines": [
+    "SA"
+   ],
+   "lat": 3.067934,
+   "long": 101.485297,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": true,
+   "coord_confidence": "high",
+   "coord_photos": 2
+  },
+  {
+   "name": "Bandar Baru Klang",
+   "codes": {
+    "SA": null
+   },
+   "lines": [
+    "SA"
+   ],
+   "lat": 3.063433,
+   "long": 101.466799,
+   "operational_status": "operational",
+   "field_verified": true,
+   "needs_verification": true,
+   "coord_confidence": "high",
+   "coord_photos": 6
+  }
+ ],
+ "line_sequences_observed": {
+  "PY_observed": [
+   "Kwasa Damansara",
+   "Kampung Selamat",
+   "Sungai Buloh",
+   "Damansara Damai",
+   "Sri Damansara Barat",
+   "Sri Damansara Sentral",
+   "Sri Damansara Timur",
+   "Kepong Sentral",
+   "Metro Prima",
+   "Kepong Baru",
+   "Jinjang",
+   "Sri Delima",
+   "Kampung Batu",
+   "Kentonmen",
+   "Jalan Ipoh",
+   "Sentul Barat",
+   "Titiwangsa",
+   "Hospital Kuala Lumpur",
+   "Raja Uda",
+   "Ampang Park",
+   "Persiaran KLCC",
+   "Conlay",
+   "Tun Razak Exchange (TRX)",
+   "Chan Sow Lin",
+   "Bandar Malaysia Utara (passthrough)",
+   "Bandar Malaysia Selatan (passthrough)",
+   "Kuchai",
+   "Taman Naga Emas"
+  ],
+  "KG_observed_partial": [
+   "Kwasa Damansara",
+   "Kwasa Sentral",
+   "Kota Damansara",
+   "Surian",
+   "Mutiara Damansara",
+   "Bandar Utama",
+   "TTDI",
+   "Phileo Damansara",
+   "Pusat Bandar Damansara",
+   "Semantan",
+   "Muzium Negara",
+   "Pasar Seni",
+   "Merdeka",
+   "Bukit Bintang",
+   "Tun Razak Exchange (TRX)"
+  ],
+  "SA_observed_partial": [
+   "Bandar Utama",
+   "Kayu Ara",
+   "BU11",
+   "Damansara Idaman",
+   "Subang",
+   "Glenmarie 2",
+   "Kerjaya",
+   "Stadium Shah Alam",
+   "Dato Menteri",
+   "UITM Shah Alam",
+   "Seksyen 7 Shah Alam",
+   "Bandar Baru Klang"
+  ],
+  "note": "PY sequence between Semantan and Muzium Negara includes Pusat Bandar Damansara per field correction. KG list is ride order (TRX->Kwasa direction reversed for readability). SA continues beyond Bandar Baru Klang toward Johan Setia - not yet ridden."
+ },
+ "pending": {
+  "coordinates": "Merge from photo EXIF (preferred) or Prasarana GTFS (fallback)",
+  "station_codes": "NOT in current photo set - next trip: photograph platform pillar/signboard at each station (codes like SA0x). Interim fallback: Prasarana GTFS. Field capture tool should add a dedicated \"code pillar\" photo prompt in Station Survey mode.",
+  "next_trip_targets": [
+   "Glenmarie 2 transfer walk timing",
+   "LRT3 beyond Bandar Baru Klang to Johan Setia",
+   "KG segment TRX->Kajang",
+   "Dato Menteri platform type confirmation",
+   "KTM leg Kepong Sentral",
+   "Platform code-pillar photos at all LRT3 stations (codes unreadable from in-train shots)"
+  ]
+ }
+}

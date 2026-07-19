@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Transit Field Data Collector</title>
+  <defs>
+    <linearGradient id="background" x1="64" y1="32" x2="448" y2="480" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1d5962"/>
+      <stop offset="1" stop-color="#12343b"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="104" fill="url(#background)"/>
+  <path d="M132 162h248M132 256h248M132 350h248" fill="none" stroke="#76d7c4" stroke-width="24" stroke-linecap="round"/>
+  <circle cx="160" cy="162" r="36" fill="#f4f7f8" stroke="#12343b" stroke-width="12"/>
+  <circle cx="352" cy="256" r="36" fill="#f4f7f8" stroke="#12343b" stroke-width="12"/>
+  <circle cx="208" cy="350" r="36" fill="#f4f7f8" stroke="#12343b" stroke-width="12"/>
+  <path d="M160 198v116a36 36 0 0 0 36 36h12M352 220v-22a36 36 0 0 0-36-36H196" fill="none" stroke="#f4f7f8" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

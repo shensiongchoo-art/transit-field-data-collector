@@ -1,0 +1,11 @@
+{
+  "name": "transit-field-data-collector",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "serve": "node scripts/static-server.mjs",
+    "test": "node --test",
+    "check": "node --check src/app.js && node --check src/db.js && node --check src/geolocation.js && node --check src/export.js && node --check src/reference-data.js && node --check service-worker.js && node --test"
+  }
+}
