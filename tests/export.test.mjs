@@ -39,6 +39,22 @@ test("derives hops while excluding pause and transfer intervals", () => {
   assert.equal(metrics.pauses[0].seconds, 10);
 });
 
+test("does not derive cross-route hops and excludes an unclosed pause", () => {
+  const mixed = deriveRouteMetrics([
+    point("a", "station_arrival", 0, { route_id: "route-a" }),
+    point("b", "station_arrival", 20, { route_id: "route-b" }),
+  ]);
+  assert.equal(mixed.hops.length, 0);
+
+  const interrupted = deriveRouteMetrics([
+    point("start", "station_arrival", 0, { route_id: "route-a" }),
+    point("pause", "pause", 10, { route_id: "route-a" }),
+    point("end", "station_arrival", 60, { route_id: "route-a" }),
+  ]);
+  assert.equal(interrupted.hops[0].hop_seconds, 10);
+  assert.equal(interrupted.hops[0].excluded_seconds, 50);
+});
+
 test("pairs dwell events and groups consecutive GPS dropouts", () => {
   const metrics = deriveRouteMetrics([
     point("open", "doors_open", 1, { gps_status: "denied" }),
@@ -49,6 +65,18 @@ test("pairs dwell events and groups consecutive GPS dropouts", () => {
   assert.equal(metrics.dwells[0].seconds, 8);
   assert.deepEqual(metrics.gps_dropout_zones.map((zone) => zone.point_count), [2, 1]);
   assert.deepEqual(metrics.gps_dropout_zones[0].statuses, ["denied", "timeout"]);
+});
+
+test("does not pair dwell events across route or station context", () => {
+  const metrics = deriveRouteMetrics([
+    point("open-a", "doors_open", 1, {
+      route_id: "route-a", destination_station: "End A", station_name: "Station A",
+    }),
+    point("closed-b", "doors_closed", 9, {
+      route_id: "route-b", destination_station: "End B", station_name: "Station B",
+    }),
+  ]);
+  assert.equal(metrics.dwells.length, 0);
 });
 
 test("ignores deleted records and malformed or reversed event pairs", () => {
@@ -74,11 +102,38 @@ test("quality summary counts capture rows, GPS coordinates, and anomalies", () =
   };
   assert.deepEqual(summarizeQuality(data, "s1"), {
     points_captured: 3,
+    gps_samples: 3,
     points_with_gps: 2,
     gps_percent: 66.7,
+    gps_reference_only_count: 2,
     gps_status_counts: { ok: 2, denied: 1 },
     anomalies_count: 1,
   });
+});
+
+test("quality summary uses separate station GPS samples and flags wide radii", () => {
+  const survey = {
+    ...point("survey", undefined, 2),
+    gps_samples: [
+      point("sample-1", undefined, 3, { gps_accuracy_m: 25 }),
+      point("sample-2", undefined, 4, { gps_accuracy_m: 350, gps_reference_only: true }),
+    ],
+  };
+  const quality = summarizeQuality({
+    route_points: [], station_surveys: [survey], photos: [], bus_route_points: [],
+  }, "s1");
+  assert.equal(quality.points_captured, 1);
+  assert.equal(quality.gps_samples, 2);
+  assert.equal(quality.gps_reference_only_count, 1);
+});
+
+test("quality summary treats missing accuracy as reference-only GPS", () => {
+  const quality = summarizeQuality({
+    route_points: [point("unknown-radius", undefined, 2, { gps_accuracy_m: null })],
+    station_surveys: [], photos: [], bus_route_points: [],
+  }, "s1");
+  assert.equal(quality.points_with_gps, 1);
+  assert.equal(quality.gps_reference_only_count, 1);
 });
 
 test("CSV is RFC4180-shaped and protects formula-leading user text", () => {

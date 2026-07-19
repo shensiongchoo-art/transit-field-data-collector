@@ -20,9 +20,14 @@ import {
   summarizeQuality,
 } from "./export.js";
 import {
+  expectedStations,
+  findRoute,
+  loadRailReference,
   loadStationDataset,
   nearestStation,
   searchStations,
+  stationsForRoute,
+  stationsFromRailReference,
 } from "./reference-data.js";
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -50,14 +55,24 @@ const FACILITIES = Object.freeze([
   ["feeder_bus", "Feeder bus"], ["taxi_stand", "Taxi stand"],
   ["bike_parking", "Bike parking"], ["shops", "Shops"], ["atm", "ATM"],
 ]);
-const LINE_CODES = Object.freeze(["PY", "KG", "SA", "KTM", "KJ", "AG", "SP", "MR", "OTHER"]);
+const OBSERVATION_CONTEXT_LABELS = Object.freeze({
+  on_train: "On train",
+  platform: "Platform",
+  concourse: "Concourse",
+  entrance_exit: "Entrance / exit",
+  outside_station: "Outside station",
+  unknown: "Not sure",
+});
 
 const state = {
   view: "home",
   session: null,
   routePoints: [],
+  routeCaptureReservations: [],
   survey: null,
   stations: [],
+  referenceStations: [],
+  railReference: null,
   stationDatasetMeta: null,
   recentStationNames: [],
   pendingStationId: null,
@@ -65,6 +80,7 @@ const state = {
   confirmedNearest: null,
   nearestDismissed: false,
   crowding: null,
+  routeContext: "on_train",
   lastActionId: null,
   elapsedTimer: null,
   surveyTimer: null,
@@ -127,18 +143,95 @@ function formatDuration(totalSeconds) {
   return [hours, minutes, seconds % 60].map((value) => String(value).padStart(2, "0")).join(":");
 }
 
+function localDateValue(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 function baseCaptureRecord(sessionId, timestamp = nowIso()) {
   const position = geoTracker.snapshot(timestamp);
+  const observedAt = geoTracker.lastFix?.captured_at || null;
   return {
     id: uuid(),
     session_id: sessionId,
     ...position,
-    gps_observed_at: geoTracker.lastFix?.captured_at || null,
+    gps_observed_at: observedAt,
+    gps_samples: [{
+      id: uuid(),
+      ...position,
+      gps_observed_at: observedAt,
+    }],
     created_at: timestamp,
     updated_at: timestamp,
     is_deleted: false,
     deleted_at: null,
   };
+}
+
+function gpsQuality(record) {
+  const samples = Array.isArray(record?.gps_samples) && record.gps_samples.length
+    ? record.gps_samples
+    : [record];
+  const usable = samples
+    .filter((sample) => sample?.gps_status === "ok" && Number.isFinite(sample.lat) && Number.isFinite(sample.long))
+    .sort((left, right) => {
+      const leftAccuracy = Number.isFinite(left.gps_accuracy_m) ? left.gps_accuracy_m : Infinity;
+      const rightAccuracy = Number.isFinite(right.gps_accuracy_m) ? right.gps_accuracy_m : Infinity;
+      return leftAccuracy - rightAccuracy;
+    });
+  const candidate = usable[0]
+    || [...samples].reverse().find((sample) => Number.isFinite(sample?.lat) && Number.isFinite(sample?.long))
+    || samples.at(-1);
+  if (!Number.isFinite(candidate?.lat) || !Number.isFinite(candidate?.long)) {
+    return { level: "missing", label: "GPS unavailable", referenceOnly: true };
+  }
+  const accuracy = Number.isFinite(candidate.gps_accuracy_m) ? candidate.gps_accuracy_m : null;
+  if (candidate.gps_status && candidate.gps_status !== "ok") {
+    return {
+      level: "wide",
+      label: accuracy !== null ? `Stale GPS ±${Math.round(accuracy)} m` : "Stale GPS",
+      referenceOnly: true,
+    };
+  }
+  if (accuracy === null) return { level: "unknown", label: "GPS radius unknown", referenceOnly: true };
+  if (accuracy <= 50) return { level: "usable", label: `GPS ±${Math.round(accuracy)} m`, referenceOnly: false };
+  if (accuracy <= 200) return { level: "wide", label: `Wide GPS ±${Math.round(accuracy)} m`, referenceOnly: true };
+  return { level: "very-wide", label: `Reference GPS ±${Math.round(accuracy)} m`, referenceOnly: true };
+}
+
+function routeById(routeId = state.session?.route_id) {
+  return findRoute(state.railReference, routeId);
+}
+
+function routeForSession(session = state.session) {
+  if (!session) return null;
+  return routeById(session.route_id)
+    || state.railReference?.routes?.find((route) => route.line_code === session.line_code)
+    || null;
+}
+
+function operatorForRoute(route) {
+  return state.railReference?.operators?.find((operator) => operator.id === route?.operator_id) || null;
+}
+
+function routeOptionMarkup(selectedId = "") {
+  if (!state.railReference) return "";
+  return state.railReference.operators.map((operator) => {
+    const routes = state.railReference.routes.filter((route) => route.operator_id === operator.id);
+    if (!routes.length) return "";
+    return `<optgroup label="${escapeHtml(operator.name)}">${routes.map((route) =>
+      `<option value="${escapeHtml(route.id)}" ${route.id === selectedId ? "selected" : ""}>${escapeHtml(route.line_code)} · ${escapeHtml(route.name)}</option>`
+    ).join("")}</optgroup>`;
+  }).join("");
+}
+
+function stationOptionMarkup(route, selectedName = "", { placeholder = "Choose station" } = {}) {
+  const options = stationsForRoute(route);
+  return `<option value="">${escapeHtml(placeholder)}</option>${options.map((station) =>
+    `<option value="${escapeHtml(station.canonicalName)}" ${station.canonicalName === selectedName ? "selected" : ""}>${escapeHtml(station.canonicalName)}${station.code ? ` · ${escapeHtml(station.code)}` : ""}</option>`
+  ).join("")}`;
 }
 
 function showView(name) {
@@ -147,8 +240,8 @@ function showView(name) {
   $(`#${name}-view`)?.classList.remove("hidden");
   const subtitles = {
     home: "Offline field recorder",
-    route: state.session ? `${state.session.line_code} · ${state.session.direction || "Route session"}` : "Route session",
-    survey: state.session ? `${state.session.line_code} · Station checklist` : "Station checklist",
+    route: state.session ? `${state.session.line_code} · towards ${state.session.destination_station || state.session.direction || "unknown"}` : "Route session",
+    survey: state.session ? `${state.session.line_code} · ${state.session.start_station || "Station checklist"}` : "Station checklist",
     export: "Portable CSV and JSON",
   };
   $("#app-subtitle").textContent = subtitles[name] || "Offline field recorder";
@@ -157,10 +250,15 @@ function showView(name) {
 }
 
 const geoTracker = createGeolocationTracker({
-  onChange({ status, message }) {
+  onChange({ status, message, lastFix }) {
     const indicator = $("#gps-indicator");
-    indicator.textContent = status === "ok" ? "GPS ✓" : message.replace("GPS ", "GPS ");
-    indicator.title = message;
+    const accuracy = Number.isFinite(lastFix?.gps_accuracy_m) ? lastFix.gps_accuracy_m : null;
+    indicator.textContent = status === "ok" && accuracy !== null
+      ? `GPS ±${Math.round(accuracy)}m`
+      : status === "ok" ? "GPS ✓" : message.replace("GPS ", "GPS ");
+    indicator.title = status === "ok" && accuracy !== null
+      ? `${message}; reported 95% confidence radius ±${Math.round(accuracy)} metres`
+      : message;
     indicator.className = `status-pill status-${status}`;
     if (state.view === "route") renderNearestSuggestion();
   },
@@ -169,16 +267,32 @@ const geoTracker = createGeolocationTracker({
 async function refreshGpsForRecord(storeName, id) {
   const fresh = await geoTracker.requestFreshFix();
   try {
-    await updateRecord(storeName, id, (record) => {
-      const hasExistingFix = Number.isFinite(record.lat) && Number.isFinite(record.long);
-      const useFresh = fresh.gps_status === "ok";
+    const updated = await updateRecord(storeName, id, (record) => {
+      const priorSamples = Array.isArray(record.gps_samples) && record.gps_samples.length
+        ? record.gps_samples
+        : [{
+          id: uuid(),
+          timestamp: record.timestamp,
+          lat: record.lat,
+          long: record.long,
+          gps_accuracy_m: record.gps_accuracy_m,
+          gps_status: record.gps_status,
+          gps_observed_at: record.gps_observed_at,
+        }];
+      const sample = {
+        id: uuid(),
+        timestamp: nowIso(),
+        ...fresh,
+        gps_observed_at: fresh.gps_status === "ok" ? geoTracker.lastFix?.captured_at || nowIso() : null,
+        observation_context: record.observation_context || null,
+        evidence_level: record.evidence_level || null,
+        gps_reference_only: fresh.gps_status !== "ok"
+          || !Number.isFinite(fresh.gps_accuracy_m)
+          || fresh.gps_accuracy_m > 50,
+      };
       return {
         ...record,
-        lat: useFresh ? fresh.lat : record.lat,
-        long: useFresh ? fresh.long : record.long,
-        gps_accuracy_m: useFresh ? fresh.gps_accuracy_m : record.gps_accuracy_m,
-        gps_status: useFresh ? "ok" : (hasExistingFix ? record.gps_status : fresh.gps_status),
-        gps_observed_at: useFresh ? geoTracker.lastFix?.captured_at || nowIso() : record.gps_observed_at,
+        gps_samples: [...priorSamples, sample],
         updated_at: nowIso(),
       };
     });
@@ -187,7 +301,12 @@ async function refreshGpsForRecord(storeName, id) {
       if (state.view === "route") renderRoute();
     }
     if (storeName === "station_surveys" && state.survey?.id === id) {
-      state.survey = await getRecord("station_surveys", id);
+      state.survey = hydrateSurvey({
+        ...updated,
+        ...state.survey,
+        gps_samples: updated.gps_samples,
+        photo_ids: [...new Set([...(updated.photo_ids || []), ...(state.survey.photo_ids || [])])],
+      });
     }
   } catch (error) {
     console.warn("Late GPS update could not be saved", error);
@@ -204,8 +323,13 @@ async function init() {
   }
 
   try {
-    const dataset = await loadStationDataset();
-    state.stations = dataset.stations;
+    const [dataset, railReference] = await Promise.all([
+      loadStationDataset(),
+      loadRailReference(),
+    ]);
+    state.railReference = railReference;
+    state.stations = stationsFromRailReference(railReference, dataset.stations);
+    state.referenceStations = stationsFromRailReference(railReference);
     state.stationDatasetMeta = dataset.meta;
   } catch (error) {
     reportError(error, "Station reference loading");
@@ -216,6 +340,9 @@ async function init() {
   requestDurableStorage();
   await refreshRecentStationNames();
   await renderHome();
+  resumePendingPhotoAnalysis().catch((error) => {
+    console.warn("Pending photo analysis could not be resumed", error);
+  });
 }
 
 async function registerServiceWorker() {
@@ -263,7 +390,7 @@ async function renderHome() {
   resumeList.innerHTML = openSessions.map((session) => `
     <div class="resume-item">
       <div>
-        <strong>${escapeHtml(session.mode === "route" ? "Route Collection" : "Station Survey")} · ${escapeHtml(session.line_code || "Mixed")}</strong>
+        <strong>${escapeHtml(session.mode === "route" ? "Route Collection" : "Station Survey")} · ${escapeHtml(session.route_name || session.line_code || "Mixed")}</strong>
         <span>${escapeHtml(formatDateTime(session.started_at))}${session.direction ? ` · ${escapeHtml(session.direction)}` : ""}</span>
       </div>
       <button type="button" data-resume-id="${escapeHtml(session.id)}">Resume</button>
@@ -275,23 +402,92 @@ function openSessionDialog(mode) {
   $("#session-form").reset();
   $("#session-mode").value = mode;
   $("#session-dialog-title").textContent = mode === "route" ? "Start route collection" : "Start station survey";
-  $("#session-direction").closest("label").classList.toggle("hidden", mode !== "route");
+  $("#session-line").innerHTML = routeOptionMarkup("rapid-kl-py");
+  $("#session-day-type").value = [0, 6].includes(new Date().getDay()) ? "weekend" : "weekday";
+  $("#session-service-period").value = "unknown";
+  $("#session-context").value = mode === "route" ? "on_train" : "platform";
+  $("#session-start-label").firstChild.textContent = mode === "route" ? "Starting at station\n" : "Station to survey\n";
+  $("#session-direction-label").firstChild.textContent = mode === "route"
+    ? "Travelling towards station\n"
+    : "Initial train direction to sample (optional)\n";
+  $("#session-direction-label").classList.remove("hidden");
+  $("#session-direction").required = mode === "route";
+  populateSessionStations();
   $("#session-dialog").showModal();
+}
+
+function populateSessionStations() {
+  const route = routeById($("#session-line").value);
+  const previousStart = $("#session-start").value;
+  const previousDestination = $("#session-direction").value;
+  $("#session-start").innerHTML = stationOptionMarkup(route, previousStart, {
+    placeholder: $("#session-mode").value === "route" ? "Choose starting station" : "Choose station",
+  });
+  $("#session-direction").innerHTML = stationOptionMarkup(route, previousDestination, {
+    placeholder: "Choose destination station",
+  });
+  const firstDirection = route?.directions?.[0]?.stations || [];
+  if ($("#session-mode").value === "route" && !$("#session-direction").value && firstDirection.length) {
+    $("#session-direction").value = firstDirection.at(-1).canonicalName;
+  }
+}
+
+function chooseDefaultSessionDestination() {
+  if ($("#session-mode").value !== "route") return;
+  const route = routeById($("#session-line").value);
+  const start = $("#session-start").value;
+  const direction = route?.directions?.find((candidate) =>
+    candidate.stations?.at(-1)?.canonicalName !== start
+  );
+  if (direction?.stations?.length) {
+    $("#session-direction").value = direction.stations.at(-1).canonicalName;
+  }
 }
 
 async function startSessionFromForm() {
   const timestamp = nowIso();
+  const sessionPosition = geoTracker.snapshot(timestamp);
+  const route = routeById($("#session-line").value);
+  const operator = operatorForRoute(route);
+  const mode = $("#session-mode").value;
+  const startStation = $("#session-start").value;
+  const destinationStation = $("#session-direction").value;
+  const observationContext = $("#session-context").value;
+  const sessionGpsReferenceOnly = gpsQuality(sessionPosition).referenceOnly;
+  if (!route || !startStation || (mode === "route" && !destinationStation)) {
+    showToast("Choose a route and station before starting.", { error: true });
+    return;
+  }
   const session = {
     id: uuid(),
     started_at: timestamp,
     ended_at: null,
     timestamp,
-    ...geoTracker.snapshot(timestamp),
+    ...sessionPosition,
     gps_observed_at: geoTracker.lastFix?.captured_at || null,
-    mode: $("#session-mode").value,
-    line_code: $("#session-line").value,
-    direction: $("#session-direction").value.trim(),
-    weather_note: $("#session-weather").value.trim(),
+    gps_reference_only: sessionGpsReferenceOnly,
+    gps_samples: [{
+      id: uuid(),
+      ...sessionPosition,
+      gps_observed_at: geoTracker.lastFix?.captured_at || null,
+      observation_context: observationContext,
+      evidence_level: "direct_observation",
+      gps_reference_only: sessionGpsReferenceOnly,
+    }],
+    mode,
+    route_id: route.id,
+    route_name: route.name,
+    operator_id: operator?.id || route.operator_id,
+    operator_name: operator?.name || null,
+    line_code: route.line_code,
+    start_station: startStation,
+    destination_station: destinationStation || null,
+    direction: destinationStation || "",
+    service_date: localDateValue(),
+    day_type: $("#session-day-type").value,
+    service_period: $("#session-service-period").value,
+    observation_context: observationContext,
+    evidence_level: "direct_observation",
     free_note: $("#session-note").value.trim(),
     created_at: timestamp,
     updated_at: timestamp,
@@ -334,12 +530,18 @@ async function endCurrentSession() {
 async function openRouteSession(session) {
   state.session = session;
   state.routePoints = await getRecordsBySession("route_points", session.id);
+  state.routeCaptureReservations = [];
   state.lastActionId = null;
   state.confirmedNearest = null;
   state.nearestDismissed = false;
   state.crowding = [...state.routePoints]
     .filter((point) => !point.is_deleted && point.event_type === "station_arrival")
     .sort((left, right) => String(right.timestamp).localeCompare(String(left.timestamp)))[0]?.crowding || null;
+  state.routeContext = [...state.routePoints]
+    .filter((point) => !point.is_deleted && point.observation_context)
+    .sort((left, right) => String(right.timestamp).localeCompare(String(left.timestamp)))[0]?.observation_context
+    || session.observation_context
+    || "on_train";
   showView("route");
   renderRoute();
   clearInterval(state.elapsedTimer);
@@ -372,6 +574,15 @@ function latestStationPoint() {
     .find((point) => point.event_type === "station_arrival");
 }
 
+function latestStationForCapture() {
+  return [...activeRoutePoints(), ...state.routeCaptureReservations]
+    .sort((left, right) =>
+      String(right.timestamp).localeCompare(String(left.timestamp))
+      || String(right.id).localeCompare(String(left.id))
+    )
+    .find((point) => point.event_type === "station_arrival");
+}
+
 function routeIsPaused() {
   const pauseEvents = activeRoutePoints()
     .filter((point) => point.event_type === "pause" || point.event_type === "resume")
@@ -380,11 +591,20 @@ function routeIsPaused() {
 }
 
 function renderRoute() {
+  const route = routeForSession();
   if (document.activeElement !== $("#route-line-picker")) {
-    $("#route-line-picker").value = state.session?.line_code || "OTHER";
+    $("#route-line-picker").innerHTML = routeOptionMarkup(route?.id || "");
+    $("#route-line-picker").value = route?.id || "";
   }
   if (document.activeElement !== $("#route-direction")) {
-    $("#route-direction").value = state.session?.direction || "";
+    $("#route-direction").innerHTML = stationOptionMarkup(route, state.session?.destination_station || state.session?.direction, {
+      placeholder: "Choose destination",
+    });
+  }
+  if (document.activeElement !== $("#route-start-picker")) {
+    $("#route-start-picker").innerHTML = stationOptionMarkup(route, state.session?.start_station, {
+      placeholder: "Choose current station",
+    });
   }
   const points = activeRoutePoints().sort((left, right) =>
     String(right.timestamp).localeCompare(String(left.timestamp)) || String(right.id).localeCompare(String(left.id)),
@@ -400,8 +620,11 @@ function renderRoute() {
       : ROUTE_LABELS[point.event_type] || point.event_type;
     const sub = point.event_type === "anomaly"
       ? `${point.anomaly_type || "other"}${point.note ? ` · ${point.note}` : ""}`
-      : point.note || (point.station_name && point.event_type !== "station_arrival" ? point.station_name : "");
-    const gpsGood = point.gps_status === "ok";
+      : point.note
+        || (!point.station_name && point.reference_station_name
+          ? `Reference suggestion: ${point.reference_station_name}`
+          : point.station_name && point.event_type !== "station_arrival" ? point.station_name : "");
+    const gps = gpsQuality(point);
     return `
       <li class="event-item">
         <button type="button" data-edit-point="${escapeHtml(point.id)}" aria-label="Edit ${escapeHtml(detail)}">
@@ -414,7 +637,8 @@ function renderRoute() {
             ${hopByArrival.has(point.id) ? `<span class="event-badge">hop ${escapeHtml(hopByArrival.get(point.id))}s</span>` : ""}
             ${point.crowding ? `<span class="event-badge">${escapeHtml(point.crowding)}</span>` : ""}
             ${point.photo_ids?.length ? `<span class="event-badge">${point.photo_ids.length} photo</span>` : ""}
-            <span class="event-badge ${gpsGood ? "" : "gps-bad"}">${escapeHtml(point.gps_status || "GPS ?")}</span>
+            <span class="event-badge gps-${escapeHtml(gps.level)}">${escapeHtml(gps.label)}</span>
+            ${point.observation_context ? `<span class="event-badge">${escapeHtml(OBSERVATION_CONTEXT_LABELS[point.observation_context] || point.observation_context)}</span>` : ""}
           </span>
         </button>
       </li>`;
@@ -426,6 +650,18 @@ function renderRoute() {
   for (const button of $$("[data-crowding]")) {
     button.classList.toggle("active", button.dataset.crowding === state.crowding);
   }
+  for (const button of $$("[data-route-context]")) {
+    button.classList.toggle("active", button.dataset.routeContext === state.routeContext);
+  }
+  const expected = expectedStations(route, {
+    startName: state.session?.start_station,
+    destinationName: state.session?.destination_station || state.session?.direction,
+    lastStationName: latestStationPoint()?.station_name || latestStationPoint()?.reference_station_name,
+    limit: 3,
+  });
+  $("#expected-stations").innerHTML = expected.length
+    ? `<span>Expected</span>${expected.map((station, index) => `<button type="button" class="${index === 0 ? "primary-expected" : ""}" data-capture-station-name="${escapeHtml(station.canonicalName)}">${escapeHtml(station.canonicalName)}</button>`).join("")}`
+    : "";
   $("#capture-photo").disabled = !latestStationPoint();
   renderNearestSuggestion();
 }
@@ -433,26 +669,54 @@ function renderRoute() {
 function renderNearestSuggestion() {
   const banner = $("#nearest-banner");
   const fix = geoTracker.lastFix;
-  const nearest = fix ? nearestStation(state.stations, fix.lat, fix.long) : null;
-  if (!nearest || nearest.distanceMeters > 1500 || state.confirmedNearest || state.nearestDismissed) {
+  const nearest = fix ? nearestStation(state.referenceStations, fix.lat, fix.long) : null;
+  const accuracy = Number.isFinite(fix?.gps_accuracy_m) ? fix.gps_accuracy_m : null;
+  const fixIsFresh = Number.isFinite(fix?.captured_at_ms) && Date.now() - fix.captured_at_ms <= 30_000;
+  const suitableContext = state.routeContext !== "on_train";
+  if (!nearest || geoTracker.status !== "ok" || !fixIsFresh || !suitableContext || accuracy === null || accuracy > 200 || nearest.distanceMeters > 500 || state.confirmedNearest || state.nearestDismissed) {
     banner.classList.add("hidden");
     return;
   }
   banner.classList.remove("hidden");
   banner.dataset.stationName = nearest.station.canonicalName;
-  $("#nearest-text").textContent = `You appear to be at ${nearest.station.canonicalName} (${Math.round(nearest.distanceMeters)} m).`;
+  $("#nearest-text").textContent = `GPS reference: ${nearest.station.canonicalName} is ${Math.round(nearest.distanceMeters)} m away (±${Math.round(accuracy)} m fix).`;
 }
 
 async function captureRouteEvent(eventType, extras = {}) {
   if (!state.session) return null;
   const timestamp = nowIso();
-  const recentStation = latestStationPoint();
+  const recentStation = latestStationForCapture();
+  const base = baseCaptureRecord(state.session.id, timestamp);
+  const route = routeForSession();
   const record = {
-    ...baseCaptureRecord(state.session.id, timestamp),
+    ...base,
     event_type: eventType,
     station_name: eventType === "station_arrival" ? null : recentStation?.station_name || null,
-    station_code: null,
+    station_code: eventType === "station_arrival" ? null : recentStation?.station_code || null,
+    reference_station_name: eventType === "station_arrival"
+      ? null
+      : recentStation?.reference_station_name || null,
+    reference_station_code: eventType === "station_arrival"
+      ? null
+      : recentStation?.reference_station_code || null,
+    identity_source: eventType === "station_arrival" ? null : recentStation?.identity_source || null,
+    identity_evidence_level: eventType === "station_arrival"
+      ? null
+      : recentStation?.identity_evidence_level || null,
     line_code: state.session.line_code,
+    route_id: state.session.route_id || route?.id || null,
+    route_name: state.session.route_name || route?.name || null,
+    operator_id: state.session.operator_id || route?.operator_id || null,
+    destination_station: state.session.destination_station || state.session.direction || null,
+    observation_context: state.routeContext,
+    evidence_level: "direct_observation",
+    gps_reference_only: gpsQuality(base).referenceOnly,
+    gps_samples: base.gps_samples.map((sample) => ({
+      ...sample,
+      observation_context: state.routeContext,
+      evidence_level: "direct_observation",
+      gps_reference_only: gpsQuality(sample).referenceOnly,
+    })),
     anomaly_type: null,
     crowding: eventType === "station_arrival" ? state.crowding : null,
     note: null,
@@ -460,47 +724,105 @@ async function captureRouteEvent(eventType, extras = {}) {
     ...extras,
   };
 
+  state.routeCaptureReservations.push(record);
   try {
     await putRecord("route_points", record);
+    state.routeCaptureReservations = state.routeCaptureReservations.filter((item) => item.id !== record.id);
     state.routePoints.push(record);
     state.lastActionId = record.id;
     renderRoute();
     refreshGpsForRecord("route_points", record.id);
     return record;
   } catch (error) {
+    state.routeCaptureReservations = state.routeCaptureReservations.filter((item) => item.id !== record.id);
     reportError(error, "Event capture");
     return null;
   }
 }
 
-async function captureStationArrival() {
-  const record = await captureRouteEvent("station_arrival");
+async function captureStationArrival(suggestedName = "") {
+  const route = routeForSession();
+  const confirmedName = state.confirmedNearest?.canonicalName || "";
+  if (!suggestedName && state.confirmedNearest?.canonicalName) {
+    suggestedName = state.confirmedNearest.canonicalName;
+  }
+  const suggested = stationsForRoute(route).find((station) => station.canonicalName === suggestedName) || null;
+  const referenceStation = suggested || expectedStations(route, {
+    startName: state.session?.start_station,
+    destinationName: state.session?.destination_station || state.session?.direction,
+    lastStationName: latestStationForCapture()?.station_name || latestStationForCapture()?.reference_station_name,
+    limit: 1,
+  })[0] || null;
+  const record = await captureRouteEvent("station_arrival", {
+    station_name: suggested?.canonicalName || null,
+    station_code: suggested?.code || null,
+    reference_station_name: referenceStation?.canonicalName || null,
+    reference_station_code: referenceStation?.code || null,
+    identity_source: suggested
+      ? "route_reference_confirmed"
+      : referenceStation ? "route_reference_suggestion" : "unresolved",
+    identity_evidence_level: "reference_only",
+  });
   if (!record) return;
-  state.pendingStationId = record.id;
-  state.selectedStationSuggestion = null;
-  const input = $("#station-name-input");
-  input.value = state.confirmedNearest?.canonicalName || "";
-  if (state.confirmedNearest) state.selectedStationSuggestion = state.confirmedNearest;
-  renderStationSuggestions(input.value);
-  $("#station-dialog").showModal();
-  input.focus();
+  state.confirmedNearest = null;
+  if (suggested) {
+    state.recentStationNames = [suggested.canonicalName, ...state.recentStationNames.filter((item) => item !== suggested.canonicalName)].slice(0, 20);
+    renderRoute();
+    showToast(`${suggested.canonicalName} saved.`);
+    return;
+  }
+  if (confirmedName) state.nearestDismissed = true;
+  state.pendingStationId = null;
+  renderRoute();
+  showToast("Station time saved. Tap the pending log row to add its name when safe.");
 }
 
-async function saveRouteHeader() {
+async function saveRouteHeader(options = {}) {
   if (!state.session) return;
-  const lineCode = $("#route-line-picker").value;
-  const direction = $("#route-direction").value.trim();
+  const startWasProvided = Object.prototype.hasOwnProperty.call(options, "startStation");
+  const route = routeById($("#route-line-picker").value);
+  const operator = operatorForRoute(route);
+  const destination = $("#route-direction").value;
+  const selectedStart = startWasProvided
+    ? options.startStation
+    : $("#route-start-picker").value || state.session.start_station;
+  if (!route) return;
   try {
     state.session = await updateRecord("sessions", state.session.id, (session) => ({
       ...session,
-      line_code: lineCode,
-      direction,
+      route_id: route.id,
+      route_name: route.name,
+      operator_id: operator?.id || route.operator_id,
+      operator_name: operator?.name || null,
+      line_code: route.line_code,
+      start_station: selectedStart || null,
+      destination_station: destination || null,
+      direction: destination || "",
       updated_at: nowIso(),
     }));
-    $("#app-subtitle").textContent = `${lineCode} · ${direction || "Route session"}`;
+    $("#app-subtitle").textContent = `${route.line_code} · towards ${destination || "unknown"}`;
+    renderRoute();
   } catch (error) {
     reportError(error, "Route header update");
   }
+}
+
+async function handleRoutePickerChange() {
+  const route = routeById($("#route-line-picker").value);
+  const latestName = latestStationForCapture()?.station_name
+    || latestStationForCapture()?.reference_station_name
+    || "";
+  const startStation = stationsForRoute(route).find((station) =>
+    station.canonicalName === latestName
+  )?.canonicalName || null;
+  const endpoint = route?.directions?.[0]?.stations?.at(-1)?.canonicalName || "";
+  $("#route-start-picker").innerHTML = stationOptionMarkup(route, startStation, {
+    placeholder: "Choose current station",
+  });
+  $("#route-start-picker").value = startStation || "";
+  $("#route-direction").innerHTML = stationOptionMarkup(route, endpoint, { placeholder: "Choose destination" });
+  $("#route-direction").value = endpoint;
+  await saveRouteHeader({ startStation });
 }
 
 function renderStationSuggestions(query = "") {
@@ -520,17 +842,24 @@ async function savePendingStationName() {
   const name = $("#station-name-input").value.trim();
   if (!name || !state.pendingStationId) {
     showToast("Enter a station name, or choose Later.", { error: true });
-    return;
+    return false;
   }
   const suggestion = state.selectedStationSuggestion?.canonicalName === name
     ? state.selectedStationSuggestion
-    : null;
+    : stationsForRoute(routeForSession()).find((station) => station.canonicalName === name) || null;
   const code = suggestion?.codes?.[state.session.line_code] || suggestion?.code || null;
+  const identityEvidence = $("#station-name-evidence").value;
   try {
     await updateRecord("route_points", state.pendingStationId, (record) => ({
       ...record,
       station_name: name,
       station_code: code,
+      reference_station_name: record.reference_station_name || suggestion?.canonicalName || null,
+      reference_station_code: record.reference_station_code || code || null,
+      identity_source: suggestion
+        ? identityEvidence === "direct_observation" ? "route_reference_confirmed" : "route_reference"
+        : identityEvidence === "direct_observation" ? "typed_observation" : "recalled_observation",
+      identity_evidence_level: identityEvidence,
       updated_at: nowIso(),
     }));
     state.routePoints = await getRecordsBySession("route_points", state.session.id);
@@ -539,9 +868,32 @@ async function savePendingStationName() {
     state.confirmedNearest = null;
     $("#station-dialog").close();
     renderRoute();
+    return true;
   } catch (error) {
     reportError(error, "Station name save");
+    return false;
   }
+}
+
+function openRoutePhotoPicker(parentRecordId = latestStationPoint()?.id) {
+  const parentRecord = state.routePoints.find((point) =>
+    point.id === parentRecordId && !point.is_deleted && point.event_type === "station_arrival"
+  );
+  if (!parentRecord) {
+    showToast("Capture a station before attaching a photo.", { error: true });
+    return null;
+  }
+  const timestamp = nowIso();
+  state.routePhotoCapture = {
+    timestamp,
+    position: geoTracker.snapshot(timestamp),
+    gpsObservedAt: geoTracker.lastFix?.captured_at || null,
+    observationContext: state.routeContext,
+    parentRecordId: parentRecord.id,
+    parentReady: null,
+  };
+  $("#route-photo-input").click();
+  return state.routePhotoCapture;
 }
 
 async function undoLastRouteAction() {
@@ -563,17 +915,49 @@ function openEditDialog(id) {
   if (!point) return;
   $("#edit-id").value = point.id;
   $("#edit-station-name").value = point.station_name || "";
+  $("#edit-identity-evidence").value = point.identity_evidence_level || "direct_observation";
   $("#edit-note").value = point.note || "";
-  $("#edit-station-name").closest("label").classList.toggle("hidden", point.event_type !== "station_arrival");
+  $("#edit-station-name-label").classList.toggle("hidden", point.event_type !== "station_arrival");
+  $("#edit-identity-evidence-label").classList.toggle("hidden", point.event_type !== "station_arrival");
   $("#edit-dialog").showModal();
+}
+
+function openPendingStationDialog(id) {
+  const point = state.routePoints.find((item) => item.id === id);
+  if (!point || point.event_type !== "station_arrival") return;
+  state.pendingStationId = id;
+  state.selectedStationSuggestion = null;
+  $("#station-name-input").value = point.station_name || "";
+  $("#station-name-evidence").value = point.identity_evidence_level || "reference_only";
+  renderStationSuggestions(point.station_name || "");
+  $("#station-dialog").showModal();
+  $("#station-name-input").focus();
 }
 
 async function saveEditedPoint() {
   const id = $("#edit-id").value;
+  const stationName = $("#edit-station-name").value.trim() || null;
+  const station = stationsForRoute(routeForSession()).find((item) => item.canonicalName === stationName);
+  const identityEvidence = $("#edit-identity-evidence").value;
   try {
     await updateRecord("route_points", id, (record) => ({
       ...record,
-      station_name: record.event_type === "station_arrival" ? $("#edit-station-name").value.trim() || null : record.station_name,
+      station_name: record.event_type === "station_arrival" ? stationName : record.station_name,
+      station_code: record.event_type === "station_arrival" ? station?.code || null : record.station_code,
+      reference_station_name: record.event_type === "station_arrival"
+        ? record.reference_station_name || station?.canonicalName || null
+        : record.reference_station_name,
+      reference_station_code: record.event_type === "station_arrival"
+        ? record.reference_station_code || station?.code || null
+        : record.reference_station_code,
+      identity_source: record.event_type === "station_arrival"
+        ? station
+          ? identityEvidence === "direct_observation" ? "route_reference_confirmed" : "route_reference"
+          : identityEvidence === "direct_observation" ? "typed_observation" : "recalled_observation"
+        : record.identity_source,
+      identity_evidence_level: record.event_type === "station_arrival"
+        ? identityEvidence
+        : record.identity_evidence_level,
       note: $("#edit-note").value.trim() || null,
       updated_at: nowIso(),
     }));
@@ -687,12 +1071,25 @@ async function extractExifGps(file) {
   }
 }
 
+async function resumePendingPhotoAnalysis() {
+  const photos = await getAllRecords("photos");
+  for (const photo of photos) {
+    if (photo.is_deleted || photo.exif_gps_status !== "pending" || !(photo.blob instanceof Blob)) continue;
+    const exif = await extractExifGps(photo.blob);
+    await updateRecord("photos", photo.id, (record) => ({
+      ...record,
+      ...exif,
+      updated_at: nowIso(),
+    }));
+  }
+}
+
 async function savePhoto(file, parentStoreName, parentRecord, captureContext = null) {
   const timestamp = captureContext?.timestamp || nowIso();
   const position = captureContext?.position || geoTracker.snapshot(timestamp);
   const photo = {
     id: uuid(),
-    session_id: state.session.id,
+    session_id: parentRecord.session_id || state.session?.id || null,
     ...position,
     gps_observed_at: captureContext?.gpsObservedAt || geoTracker.lastFix?.captured_at || null,
     created_at: timestamp,
@@ -706,6 +1103,17 @@ async function savePhoto(file, parentStoreName, parentRecord, captureContext = n
     caption: "",
     linked_station_name: parentRecord.station_name || null,
     linked_record_id: parentRecord.id,
+    observation_context: captureContext?.observationContext || parentRecord.observation_context || state.routeContext || null,
+    evidence_level: "direct_observation",
+    gps_reference_only: gpsQuality(position).referenceOnly,
+    gps_samples: [{
+      id: uuid(),
+      ...position,
+      gps_observed_at: captureContext?.gpsObservedAt || geoTracker.lastFix?.captured_at || null,
+      observation_context: captureContext?.observationContext || parentRecord.observation_context || state.routeContext || null,
+      evidence_level: "direct_observation",
+      gps_reference_only: gpsQuality(position).referenceOnly,
+    }],
     exif_lat: null,
     exif_long: null,
     exif_gps_status: "pending",
@@ -717,8 +1125,22 @@ async function savePhoto(file, parentStoreName, parentRecord, captureContext = n
       state.routePoints = await getRecordsBySession("route_points", state.session.id);
       renderRoute();
     } else {
-      state.survey = parent;
-      renderSurveyForm();
+      if (state.survey?.id === parent.id) {
+        const localSurvey = state.survey;
+        const gpsSamples = new Map();
+        for (const sample of [...(parent.gps_samples || []), ...(localSurvey.gps_samples || [])]) {
+          gpsSamples.set(sample.id || `${sample.timestamp}:${sample.gps_observed_at}`, sample);
+        }
+        state.survey = hydrateSurvey({
+          ...parent,
+          ...localSurvey,
+          gps_samples: [...gpsSamples.values()],
+          photo_ids: [...new Set([...(parent.photo_ids || []), ...(localSurvey.photo_ids || [])])],
+        });
+        clearTimeout(state.surveySaveTimer);
+        await saveSurveyNow();
+        renderSurveyForm();
+      }
     }
     showToast("Photo saved. Reading embedded GPS…");
     const exif = await extractExifGps(file);
@@ -732,16 +1154,42 @@ async function savePhoto(file, parentStoreName, parentRecord, captureContext = n
 
 function createSurveyDraft(sessionId) {
   const timestamp = nowIso();
+  const base = baseCaptureRecord(sessionId, timestamp);
+  const route = routeForSession();
+  const station = stationsForRoute(route).find((item) => item.canonicalName === state.session?.start_station);
   return {
-    ...baseCaptureRecord(sessionId, timestamp),
-    station_name: "",
-    station_code: "",
-    line_codes: state.session?.line_code && state.session.line_code !== "OTHER" ? [state.session.line_code] : [],
+    ...base,
+    route_id: route?.id || state.session?.route_id || null,
+    route_name: route?.name || state.session?.route_name || null,
+    operator_id: route?.operator_id || state.session?.operator_id || null,
+    station_name: state.session?.start_station || "",
+    station_code: station?.code || "",
+    reference_station_name: state.session?.start_station || "",
+    reference_station_code: station?.code || "",
+    identity_source: "route_reference",
+    identity_evidence_level: "reference_only",
+    line_codes: state.session?.line_code ? [state.session.line_code] : [],
+    observation_context: state.session?.observation_context || "platform",
+    evidence_level: "reference_only",
+    gps_reference_only: gpsQuality(base).referenceOnly,
+    gps_samples: base.gps_samples.map((sample) => ({
+      ...sample,
+      observation_context: state.session?.observation_context || "platform",
+      evidence_level: "direct_observation",
+      gps_reference_only: gpsQuality(sample).referenceOnly,
+    })),
+    service_destination: state.session?.destination_station || "",
+    service_platform_location: "",
+    service_observation_period: state.session?.service_period || "unknown",
+    train_arrivals: [],
     platform_type: null,
     operational_status: "unknown",
     interchanges: [],
+    interchanges_checked: false,
     exits: [],
+    exits_checked: false,
     facilities: [],
+    facilities_checked: false,
     facility_condition_notes: "",
     accessibility: {
       lift_working: null,
@@ -757,12 +1205,49 @@ function createSurveyDraft(sessionId) {
   };
 }
 
+function hydrateSurvey(survey) {
+  return {
+    ...survey,
+    line_codes: Array.isArray(survey.line_codes) ? survey.line_codes : [],
+    interchanges: (survey.interchanges || []).map((interchange) => ({
+      to_line: "", to_route_id: "", transfer_type: null, walk_seconds: null, covered: null,
+      from_location: "", to_location: "", mobility_mode: null,
+      walk_condition: null, path_description: "", notes: "", walk_samples: [],
+      _walk_started_at: null, is_excluded: false, ...interchange,
+      id: interchange.id || uuid(),
+    })),
+    exits: (survey.exits || []).map((exit) => ({
+      label: "", leads_to: "", is_excluded: false, ...exit,
+      id: exit.id || uuid(),
+    })),
+    facilities: Array.isArray(survey.facilities) ? survey.facilities : [],
+    accessibility: {
+      lift_working: null, level_boarding: null, platform_gap_note: "",
+      ...(survey.accessibility || {}),
+    },
+    observation_context: survey.observation_context || "platform",
+    evidence_level: survey.evidence_level || "direct_observation",
+    gps_samples: Array.isArray(survey.gps_samples) ? survey.gps_samples : [],
+    service_destination: survey.service_destination || "",
+    service_platform_location: survey.service_platform_location || "",
+    service_observation_period: survey.service_observation_period || state.session?.service_period || "unknown",
+    train_arrivals: Array.isArray(survey.train_arrivals) ? survey.train_arrivals : [],
+    identity_source: survey.identity_source || (survey.reference_station_name ? "route_reference" : "legacy"),
+    identity_evidence_level: survey.identity_evidence_level || "reference_only",
+    interchanges_checked: survey.interchanges_checked === true,
+    exits_checked: survey.exits_checked === true,
+    facilities_checked: survey.facilities_checked === true,
+    photo_ids: Array.isArray(survey.photo_ids) ? survey.photo_ids : [],
+  };
+}
+
 async function openSurveySession(session) {
   state.session = session;
   const surveys = await getRecordsBySession("station_surveys", session.id);
   state.survey = surveys
     .filter((survey) => !survey.is_deleted && !survey.is_complete)
     .sort((left, right) => String(right.timestamp).localeCompare(String(left.timestamp)))[0] || null;
+  if (state.survey) state.survey = hydrateSurvey(state.survey);
   if (!state.survey) {
     state.survey = createSurveyDraft(session.id);
     try {
@@ -787,6 +1272,8 @@ function chipButton({ value, label = value, active, attrs = "" }) {
 function renderSurveyForm() {
   const survey = state.survey;
   if (!survey) return;
+  const currentRoute = routeForSession();
+  const lineCodes = state.railReference?.routes?.map((route) => route.line_code) || [];
   const stationOptions = state.stations.map((station) => `<option value="${escapeHtml(station.canonicalName)}"></option>`).join("");
   const platformTypes = [
     ["elevated", "Elevated"], ["at_grade", "At grade"],
@@ -806,8 +1293,56 @@ function renderSurveyForm() {
   })).join("");
 
   $("#survey-form").innerHTML = `
+    <section class="survey-section confidence-section">
+      <div class="repeat-head"><h2>Observation confidence</h2><span class="reference-label">Keep raw evidence</span></div>
+      <p class="quiet">Record where you were. GPS is saved as a point plus its reported uncertainty radius; it is never treated as the station centre.</p>
+      <h3>Capturing at</h3>
+      <div class="chip-group">${Object.entries(OBSERVATION_CONTEXT_LABELS).map(([value, label]) => chipButton({
+        value, label, active: survey.observation_context === value, attrs: 'data-survey-context',
+      })).join("")}</div>
+      <h3>Evidence</h3>
+      <div class="chip-group">
+        ${chipButton({ value: "direct_observation", label: "Seen now", active: survey.evidence_level === "direct_observation", attrs: "data-evidence-level" })}
+        ${chipButton({ value: "reference_only", label: "Reference only", active: survey.evidence_level === "reference_only", attrs: "data-evidence-level" })}
+        ${chipButton({ value: "not_observed", label: "Not observed", active: survey.evidence_level === "not_observed", attrs: "data-evidence-level" })}
+      </div>
+      <div class="repeat-head gps-sample-head"><h3>GPS samples (${survey.gps_samples.length})</h3><button class="small-button" data-add-gps-sample type="button">+ Capture GPS</button></div>
+      <div class="gps-sample-list">${survey.gps_samples.length ? survey.gps_samples.map((sample) => {
+        const quality = gpsQuality(sample);
+        return `<div><strong>${escapeHtml(formatClock(sample.timestamp))}</strong><span class="event-badge gps-${escapeHtml(quality.level)}">${escapeHtml(quality.label)}</span><small>${escapeHtml(OBSERVATION_CONTEXT_LABELS[sample.observation_context] || sample.observation_context || "Unknown position")}</small></div>`;
+      }).join("") : '<p class="quiet">No GPS sample yet. You can still complete the survey.</p>'}</div>
+    </section>
+
+    <section class="survey-section">
+      <div class="repeat-head"><h2>Observed train arrivals</h2><button class="small-button" data-add-train-arrival type="button">Train arrived now</button></div>
+      <label>Train travelling towards
+        <select data-survey-field="service_destination">${stationOptionMarkup(currentRoute, survey.service_destination, { placeholder: "Choose destination" })}</select>
+      </label>
+      <div class="survey-grid two-columns">
+        <label>Platform / observation point<input data-survey-field="service_platform_location" value="${escapeHtml(survey.service_platform_location)}" placeholder="e.g. Platform 1 marker A"></label>
+        <label>Current time band
+          <select data-survey-field="service_observation_period">
+            ${[["unknown", "Not sure"], ["peak", "Peak"], ["off_peak", "Off-peak"], ["late_night", "Late night"]].map(([value, label]) => `<option value="${value}" ${survey.service_observation_period === value ? "selected" : ""}>${label}</option>`).join("")}
+          </select>
+        </label>
+      </div>
+      <div class="arrival-observations">${survey.train_arrivals.length ? survey.train_arrivals.map((arrival, index, all) => {
+        const previous = all.slice(0, index).reverse().find((item) =>
+          !item.is_excluded && item.destination_station === arrival.destination_station
+        );
+        const interval = previous && !arrival.is_excluded ? Math.round((Date.parse(arrival.timestamp) - Date.parse(previous.timestamp)) / 1000) : null;
+        return `<div class="${arrival.is_excluded ? "excluded-observation" : ""}"><strong>${escapeHtml(formatClock(arrival.timestamp))}</strong><span>${escapeHtml(arrival.destination_station || "Direction not set")}${arrival.platform_location ? ` · ${escapeHtml(arrival.platform_location)}` : ""}</span>${interval !== null ? `<small>${escapeHtml(formatDuration(interval))} since comparable train</small>` : ""}<button class="small-button" type="button" data-toggle-train-arrival="${escapeHtml(arrival.id)}">${arrival.is_excluded ? "Restore" : "Exclude"}</button></div>`;
+      }).join("") : '<p class="quiet">No train arrival observed in this survey.</p>'}</div>
+      <p class="quiet">Each tap is one observed train, tagged with this session's service date, day type and time band. Repeat observations under comparable conditions before estimating frequency.</p>
+    </section>
+
     <section class="survey-section">
       <h2>Station identity</h2>
+      <p class="quiet">Reference route: ${escapeHtml(currentRoute?.name || survey.route_name || "Legacy / unspecified route")}</p>
+      <div class="chip-group identity-evidence">
+        ${chipButton({ value: "direct_observation", label: "Name/code seen now", active: survey.identity_evidence_level === "direct_observation", attrs: "data-identity-evidence" })}
+        ${chipButton({ value: "reference_only", label: "Reference label only", active: survey.identity_evidence_level === "reference_only", attrs: "data-identity-evidence" })}
+      </div>
       <div class="survey-grid two-columns">
         <label>Station name
           <input data-survey-field="station_name" list="survey-stations" value="${escapeHtml(survey.station_name)}" placeholder="Required; free text allowed">
@@ -818,7 +1353,7 @@ function renderSurveyForm() {
         </label>
       </div>
       <h3>Lines</h3>
-      <div class="chip-group">${LINE_CODES.map((line) => chipButton({
+      <div class="chip-group">${[...new Set([...lineCodes, ...survey.line_codes])].map((line) => chipButton({
         value: line,
         active: survey.line_codes.includes(line),
         attrs: 'data-array-field="line_codes"',
@@ -839,10 +1374,19 @@ function renderSurveyForm() {
 
     <section class="survey-section">
       <div class="repeat-head"><h2>Interchanges</h2><button class="small-button" data-add-interchange type="button">+ Add</button></div>
+      <div class="chip-group check-state">${[["false", "Not checked"], ["true", "Area checked"]].map(([value, label]) => chipButton({ value, label, active: String(survey.interchanges_checked) === value, attrs: 'data-checked-field="interchanges_checked"' })).join("")}</div>
       ${survey.interchanges.length ? survey.interchanges.map((interchange, index) => `
-        <div class="repeat-card">
-          <div class="repeat-head"><strong>Interchange ${index + 1}</strong><button class="small-button danger-text" type="button" data-remove-interchange="${index}">Remove</button></div>
-          <label>To line <input data-interchange="${index}" data-key="to_line" value="${escapeHtml(interchange.to_line)}" placeholder="e.g. KJ"></label>
+        <div class="repeat-card ${interchange.is_excluded ? "excluded-observation" : ""}">
+          <div class="repeat-head"><strong>Interchange ${index + 1}${interchange.is_excluded ? " · excluded" : ""}</strong><button class="small-button danger-text" type="button" data-remove-interchange="${index}">${interchange.is_excluded ? "Restore" : "Exclude"}</button></div>
+          <label>To route
+            <select data-interchange="${index}" data-key="to_route_id">
+              <option value="">Choose route</option>${routeOptionMarkup(interchange.to_route_id || "")}
+            </select>
+          </label>
+          <div class="survey-grid two-columns">
+            <label>From location <input data-interchange="${index}" data-key="from_location" value="${escapeHtml(interchange.from_location)}" placeholder="e.g. Platform 1"></label>
+            <label>To location <input data-interchange="${index}" data-key="to_location" value="${escapeHtml(interchange.to_location)}" placeholder="e.g. KJ concourse"></label>
+          </div>
           <h3>Transfer type</h3>
           <div class="chip-group">
             ${["paid", "unpaid"].map((value) => chipButton({ value, active: interchange.transfer_type === value, attrs: `data-interchange-type="${index}"` })).join("")}
@@ -851,29 +1395,53 @@ function renderSurveyForm() {
           <div class="chip-group">
             ${[["true", "Yes"], ["false", "No"], ["null", "Unknown"]].map(([value, label]) => chipButton({ value, label, active: String(interchange.covered) === value, attrs: `data-interchange-covered="${index}"` })).join("")}
           </div>
+          <div class="survey-grid two-columns">
+            <label>Movement used
+              <select data-interchange="${index}" data-key="mobility_mode">
+                <option value="" ${!interchange.mobility_mode ? "selected" : ""}>Not recorded</option>
+                ${[["walk", "Walk"], ["stairs", "Stairs"], ["escalator", "Escalator"], ["lift", "Lift"], ["mixed", "Mixed"]].map(([value, label]) => `<option value="${value}" ${interchange.mobility_mode === value ? "selected" : ""}>${label}</option>`).join("")}
+              </select>
+            </label>
+            <label>Conditions
+              <select data-interchange="${index}" data-key="walk_condition">
+                <option value="" ${!interchange.walk_condition ? "selected" : ""}>Not recorded</option>
+                ${[["normal", "Normal"], ["crowded", "Crowded"], ["wet_slippery", "Wet / slippery path"], ["works", "Works / closure"], ["wayfinding_detour", "Wayfinding / detour"]].map(([value, label]) => `<option value="${value}" ${interchange.walk_condition === value ? "selected" : ""}>${label}</option>`).join("")}
+              </select>
+            </label>
+          </div>
           <div class="timer-row">
             <button type="button" data-walk-start="${index}" ${interchange._walk_started_at ? "disabled" : ""}>Start walk</button>
             <button type="button" data-walk-stop="${index}" ${interchange._walk_started_at ? "" : "disabled"}>Stop</button>
             <span class="timer-display" data-walk-display="${index}">${formatDuration(interchange._walk_started_at ? (Date.now() - Date.parse(interchange._walk_started_at)) / 1000 : interchange.walk_seconds || 0)}</span>
           </div>
+          <div class="walk-samples">${(interchange.walk_samples || []).map((sample) => `
+            <div class="${sample.is_excluded ? "excluded-observation" : ""}">
+              <span>${escapeHtml(formatClock(sample.started_at))} → ${escapeHtml(formatClock(sample.ended_at))}</span>
+              <strong>${escapeHtml(formatDuration(sample.seconds))}</strong>
+              <button class="small-button" type="button" data-toggle-walk-sample="${index}" data-sample-id="${escapeHtml(sample.id)}">${sample.is_excluded ? "Restore" : "Exclude"}</button>
+            </div>`).join("")}</div>
+          <label>Path taken <textarea data-interchange="${index}" data-key="path_description" rows="2" placeholder="Landmarks, exit, signs or alternative path">${escapeHtml(interchange.path_description)}</textarea></label>
           <label>Notes <textarea data-interchange="${index}" data-key="notes" rows="2">${escapeHtml(interchange.notes)}</textarea></label>
+          <p class="quiet">Walking time describes this path and these conditions. It is not calculated from GPS.</p>
         </div>
       `).join("") : '<p class="quiet">No interchange recorded.</p>'}
     </section>
 
     <section class="survey-section">
       <div class="repeat-head"><h2>Exits</h2><button class="small-button" data-add-exit type="button">+ Add</button></div>
+      <div class="chip-group check-state">${[["false", "Not checked"], ["true", "Area checked"]].map(([value, label]) => chipButton({ value, label, active: String(survey.exits_checked) === value, attrs: 'data-checked-field="exits_checked"' })).join("")}</div>
       ${survey.exits.length ? survey.exits.map((exit, index) => `
-        <div class="inline-fields repeat-card">
+        <div class="inline-fields repeat-card ${exit.is_excluded ? "excluded-observation" : ""}">
           <label>Label <input data-exit="${index}" data-key="label" value="${escapeHtml(exit.label)}" placeholder="A"></label>
           <label>Leads to <input data-exit="${index}" data-key="leads_to" value="${escapeHtml(exit.leads_to)}"></label>
-          <button class="small-button danger-text" type="button" data-remove-exit="${index}">Remove</button>
+          <button class="small-button danger-text" type="button" data-remove-exit="${index}">${exit.is_excluded ? "Restore" : "Exclude"}</button>
         </div>
       `).join("") : '<p class="quiet">No exits recorded.</p>'}
     </section>
 
     <section class="survey-section">
       <h2>Facilities</h2>
+      <div class="chip-group check-state">${[["false", "Not checked"], ["true", "Checklist completed"]].map(([value, label]) => chipButton({ value, label, active: String(survey.facilities_checked) === value, attrs: 'data-checked-field="facilities_checked"' })).join("")}</div>
       <div class="chip-group">${FACILITIES.map(([value, label]) => chipButton({
         value, label, active: survey.facilities.includes(value), attrs: 'data-array-field="facilities"',
       })).join("")}</div>
@@ -911,6 +1479,50 @@ function updateWalkTimerDisplays() {
   }
 }
 
+async function addSurveyGpsSample() {
+  if (!state.survey) return;
+  const surveyId = state.survey.id;
+  const sessionId = state.session?.id || state.survey.session_id;
+  const observationContext = state.survey.observation_context;
+  const evidenceLevel = state.survey.evidence_level;
+  showToast("Requesting a fresh GPS sample…");
+  const timestamp = nowIso();
+  const position = await geoTracker.requestFreshFix();
+  const sample = {
+    id: uuid(),
+    session_id: sessionId,
+    timestamp,
+    ...position,
+    gps_observed_at: position.gps_status === "ok" ? geoTracker.lastFix?.captured_at || timestamp : null,
+    observation_context: observationContext,
+    evidence_level: evidenceLevel,
+    gps_reference_only: gpsQuality(position).referenceOnly,
+  };
+  const updated = await updateRecord("station_surveys", surveyId, (record) => ({
+    ...record,
+    gps_samples: [...(record.gps_samples || []), sample],
+    updated_at: nowIso(),
+  }));
+  if (state.survey?.id === surveyId) {
+    const localSurvey = state.survey;
+    const gpsSamples = new Map();
+    for (const item of [...(updated.gps_samples || []), ...(localSurvey.gps_samples || [])]) {
+      gpsSamples.set(item.id || `${item.timestamp}:${item.gps_observed_at}`, item);
+    }
+    state.survey = hydrateSurvey({
+      ...updated,
+      ...localSurvey,
+      gps_samples: [...gpsSamples.values()],
+    });
+    $("#survey-save-state").textContent = "Saved";
+    $("#survey-save-state").className = "status-pill status-ok";
+    renderSurveyForm();
+    showToast(gpsQuality(sample).label + " saved as a separate sample.");
+  } else {
+    showToast("GPS sample saved to the survey where it was requested.");
+  }
+}
+
 function scheduleSurveySave() {
   if (!state.survey) return;
   $("#survey-save-state").textContent = "Saving…";
@@ -922,8 +1534,20 @@ function scheduleSurveySave() {
 async function saveSurveyNow() {
   if (!state.survey) return false;
   state.survey.updated_at = nowIso();
+  const snapshot = structuredClone(state.survey);
   try {
-    await putRecord("station_surveys", state.survey);
+    await updateRecord("station_surveys", snapshot.id, (current) => {
+      const gpsSamples = new Map();
+      for (const sample of [...(current.gps_samples || []), ...(snapshot.gps_samples || [])]) {
+        gpsSamples.set(sample.id || `${sample.timestamp}:${sample.gps_observed_at}`, sample);
+      }
+      return {
+        ...current,
+        ...snapshot,
+        gps_samples: [...gpsSamples.values()],
+        photo_ids: [...new Set([...(current.photo_ids || []), ...(snapshot.photo_ids || [])])],
+      };
+    });
     $("#survey-save-state").textContent = "Saved";
     $("#survey-save-state").className = "status-pill status-ok";
     return true;
@@ -941,13 +1565,26 @@ function handleSurveyFieldInput(target) {
     const field = target.dataset.surveyField;
     if (field === "feeder_bus_routes_text") {
       state.survey.feeder_bus_routes = target.value.split(",").map((value) => value.trim()).filter(Boolean);
+    } else if (field === "station_name") {
+      state.survey.station_name = target.value;
+      state.survey.identity_source = target.value === state.survey.reference_station_name
+        ? "route_reference"
+        : "typed_observation";
+      const station = stationsForRoute(routeForSession()).find((item) => item.canonicalName === target.value);
+      state.survey.station_code = station?.code || "";
+      const codeInput = $("[data-survey-field='station_code']");
+      if (codeInput) codeInput.value = state.survey.station_code;
     } else {
       state.survey[field] = target.value;
     }
   } else if (target.dataset.accessibilityField) {
     state.survey.accessibility[target.dataset.accessibilityField] = target.value;
   } else if (target.dataset.interchange !== undefined) {
-    state.survey.interchanges[Number(target.dataset.interchange)][target.dataset.key] = target.value;
+    const interchange = state.survey.interchanges[Number(target.dataset.interchange)];
+    interchange[target.dataset.key] = target.value;
+    if (target.dataset.key === "to_route_id") {
+      interchange.to_line = routeById(target.value)?.line_code || "";
+    }
   } else if (target.dataset.exit !== undefined) {
     state.survey.exits[Number(target.dataset.exit)][target.dataset.key] = target.value;
   } else {
@@ -956,7 +1593,7 @@ function handleSurveyFieldInput(target) {
   scheduleSurveySave();
 }
 
-function mutateSurveyFromButton(button) {
+async function mutateSurveyFromButton(button) {
   if (!state.survey) return false;
   let rerender = true;
   if (button.dataset.arrayField) {
@@ -964,14 +1601,50 @@ function mutateSurveyFromButton(button) {
     const value = button.dataset.value;
     const values = state.survey[field];
     state.survey[field] = values.includes(value) ? values.filter((item) => item !== value) : [...values, value];
+    if (field === "facilities") state.survey.facilities_checked = true;
   } else if (button.dataset.enumField) {
     state.survey[button.dataset.enumField] = button.dataset.value;
+  } else if (button.hasAttribute("data-survey-context")) {
+    state.survey.observation_context = button.dataset.value;
+  } else if (button.hasAttribute("data-evidence-level")) {
+    state.survey.evidence_level = button.dataset.value;
+  } else if (button.hasAttribute("data-identity-evidence")) {
+    state.survey.identity_evidence_level = button.dataset.value;
+  } else if (button.dataset.checkedField) {
+    state.survey[button.dataset.checkedField] = button.dataset.value === "true";
+  } else if (button.hasAttribute("data-add-train-arrival")) {
+    state.survey.train_arrivals.push({
+      id: uuid(),
+      timestamp: nowIso(),
+      route_id: state.survey.route_id,
+      destination_station: state.survey.service_destination || null,
+      service_date: state.session?.service_date || localDateValue(),
+      day_type: state.session?.day_type || "unknown",
+      service_period: state.survey.service_observation_period || "unknown",
+      platform_location: state.survey.service_platform_location || null,
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || null,
+      utc_offset_minutes: -new Date().getTimezoneOffset(),
+      observation_context: state.survey.observation_context,
+      evidence_level: "direct_observation",
+      is_excluded: false,
+    });
+  } else if (button.dataset.toggleTrainArrival) {
+    const arrival = state.survey.train_arrivals.find((item) => item.id === button.dataset.toggleTrainArrival);
+    if (arrival) arrival.is_excluded = !arrival.is_excluded;
   } else if (button.dataset.tristate) {
     state.survey.accessibility[button.dataset.tristate] = button.dataset.value === "null" ? null : button.dataset.value === "true";
   } else if (button.hasAttribute("data-add-interchange")) {
-    state.survey.interchanges.push({ to_line: "", transfer_type: "paid", walk_seconds: null, covered: null, notes: "", _walk_started_at: null });
+    state.survey.interchanges_checked = true;
+    state.survey.interchanges.push({
+      id: uuid(),
+      to_line: "", to_route_id: "", transfer_type: null, walk_seconds: null, covered: null,
+      from_location: "", to_location: "", mobility_mode: null,
+      walk_condition: null, path_description: "", notes: "", walk_samples: [],
+      _walk_started_at: null, is_excluded: false,
+    });
   } else if (button.dataset.removeInterchange !== undefined) {
-    state.survey.interchanges.splice(Number(button.dataset.removeInterchange), 1);
+    const interchange = state.survey.interchanges[Number(button.dataset.removeInterchange)];
+    interchange.is_excluded = !interchange.is_excluded;
   } else if (button.dataset.interchangeType !== undefined) {
     state.survey.interchanges[Number(button.dataset.interchangeType)].transfer_type = button.dataset.value;
   } else if (button.dataset.interchangeCovered !== undefined) {
@@ -980,20 +1653,46 @@ function mutateSurveyFromButton(button) {
     state.survey.interchanges[Number(button.dataset.walkStart)]._walk_started_at = nowIso();
   } else if (button.dataset.walkStop !== undefined) {
     const interchange = state.survey.interchanges[Number(button.dataset.walkStop)];
+    const endedAt = nowIso();
     interchange.walk_seconds = interchange._walk_started_at
-      ? Math.max(0, Math.round((Date.now() - Date.parse(interchange._walk_started_at)) / 1000))
+      ? Math.max(0, Math.round((Date.parse(endedAt) - Date.parse(interchange._walk_started_at)) / 1000))
       : interchange.walk_seconds;
+    if (interchange._walk_started_at) {
+      interchange.walk_samples = [...(interchange.walk_samples || []), {
+        id: uuid(),
+        started_at: interchange._walk_started_at,
+        ended_at: endedAt,
+        seconds: interchange.walk_seconds,
+        from_location: interchange.from_location || null,
+        to_location: interchange.to_location || null,
+        mobility_mode: interchange.mobility_mode || null,
+        walk_condition: interchange.walk_condition || null,
+        path_description: interchange.path_description || null,
+        observation_context: state.survey.observation_context,
+        evidence_level: "direct_observation",
+        is_excluded: false,
+      }];
+    }
     interchange._walk_started_at = null;
+  } else if (button.dataset.toggleWalkSample !== undefined) {
+    const interchange = state.survey.interchanges[Number(button.dataset.toggleWalkSample)];
+    const sample = interchange.walk_samples?.find((item) => item.id === button.dataset.sampleId);
+    if (sample) sample.is_excluded = !sample.is_excluded;
   } else if (button.hasAttribute("data-add-exit")) {
-    state.survey.exits.push({ label: "", leads_to: "" });
+    state.survey.exits_checked = true;
+    state.survey.exits.push({ id: uuid(), label: "", leads_to: "", is_excluded: false });
   } else if (button.dataset.removeExit !== undefined) {
-    state.survey.exits.splice(Number(button.dataset.removeExit), 1);
+    const exit = state.survey.exits[Number(button.dataset.removeExit)];
+    exit.is_excluded = !exit.is_excluded;
   } else {
     rerender = false;
   }
   if (rerender) {
-    scheduleSurveySave();
+    clearTimeout(state.surveySaveTimer);
+    $("#survey-save-state").textContent = "Saving…";
+    $("#survey-save-state").className = "status-pill status-acquiring";
     renderSurveyForm();
+    await saveSurveyNow();
   }
   return rerender;
 }
@@ -1010,10 +1709,8 @@ async function completeCurrentSurvey({ another = false } = {}) {
   if (!await saveSurveyNow()) return;
   showToast("Station survey completed.");
   if (another) {
-    state.survey = createSurveyDraft(state.session.id);
-    await putRecord("station_surveys", state.survey);
-    refreshGpsForRecord("station_surveys", state.survey.id);
-    renderSurveyForm();
+    await endCurrentSession();
+    openSessionDialog("station");
   } else {
     await endCurrentSession();
   }
@@ -1041,6 +1738,7 @@ async function updateQualitySummary() {
   $("#quality-summary").innerHTML = `
     <div class="quality-card"><strong>${quality.points_captured}</strong><span>points captured</span></div>
     <div class="quality-card"><strong>${quality.gps_percent}%</strong><span>with GPS</span></div>
+    <div class="quality-card"><strong>${quality.gps_reference_only_count}</strong><span>wide/reference GPS</span></div>
     <div class="quality-card"><strong>${quality.anomalies_count}</strong><span>anomalies</span></div>`;
 }
 
@@ -1097,7 +1795,7 @@ async function importJsonFile(file) {
     const payload = JSON.parse(await file.text());
     const restored = restoreExportPayload(payload);
     const counts = Object.values(restored).reduce((total, records) => total + records.length, 0);
-    if (!window.confirm(`Merge ${counts} records into this device? Matching IDs will be updated.`)) {
+    if (!window.confirm(`Merge ${counts} records into this device? Newer matching records win; append-only evidence is combined.`)) {
       result.textContent = "Restore cancelled.";
       return;
     }
@@ -1131,10 +1829,27 @@ function bindStaticEvents() {
     if (event.submitter?.value === "cancel") return $("#session-dialog").close();
     startSessionFromForm();
   });
+  $("#session-line").addEventListener("change", populateSessionStations);
+  $("#session-start").addEventListener("change", chooseDefaultSessionDestination);
 
-  $("#capture-station").addEventListener("click", captureStationArrival);
-  $("#route-line-picker").addEventListener("change", saveRouteHeader);
+  $("#capture-station").addEventListener("click", () => captureStationArrival());
+  $("#route-line-picker").addEventListener("change", handleRoutePickerChange);
+  $("#route-start-picker").addEventListener("change", () => saveRouteHeader({
+    startStation: $("#route-start-picker").value,
+  }));
   $("#route-direction").addEventListener("change", saveRouteHeader);
+  $("#expected-stations").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-capture-station-name]");
+    if (button) captureStationArrival(button.dataset.captureStationName);
+  });
+  $(".capture-context").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-route-context]");
+    if (!button) return;
+    state.routeContext = button.dataset.routeContext;
+    state.confirmedNearest = null;
+    state.nearestDismissed = false;
+    renderRoute();
+  });
   $(".secondary-captures").addEventListener("click", (event) => {
     const button = event.target.closest("[data-event]");
     if (button) captureRouteEvent(button.dataset.event);
@@ -1198,13 +1913,27 @@ function bindStaticEvents() {
       $("#station-dialog").close();
       renderRoute();
     } else {
-      savePendingStationName();
+      const takePhoto = event.submitter?.id === "save-station-photo";
+      const targetId = state.pendingStationId;
+      if (takePhoto && !$("#station-name-input").value.trim()) {
+        showToast("Enter a station name before taking its photo.", { error: true });
+        return;
+      }
+      const capture = takePhoto ? openRoutePhotoPicker(targetId) : null;
+      const savePromise = savePendingStationName();
+      if (capture) capture.parentReady = savePromise;
     }
   });
 
   $("#route-log").addEventListener("click", (event) => {
     const button = event.target.closest("[data-edit-point]");
-    if (button) openEditDialog(button.dataset.editPoint);
+    if (!button) return;
+    const point = state.routePoints.find((item) => item.id === button.dataset.editPoint);
+    if (point?.event_type === "station_arrival" && !point.station_name) {
+      openPendingStationDialog(point.id);
+    } else {
+      openEditDialog(button.dataset.editPoint);
+    }
   });
   $("#edit-form").addEventListener("submit", (event) => {
     event.preventDefault();
@@ -1213,22 +1942,17 @@ function bindStaticEvents() {
   });
   $("#delete-entry").addEventListener("click", deleteEditedPoint);
 
-  $("#capture-photo").addEventListener("click", () => {
-    if (!latestStationPoint()) return showToast("Capture a station before attaching a photo.", { error: true });
-    const timestamp = nowIso();
-    state.routePhotoCapture = {
-      timestamp,
-      position: geoTracker.snapshot(timestamp),
-      gpsObservedAt: geoTracker.lastFix?.captured_at || null,
-    };
-    $("#route-photo-input").click();
-  });
+  $("#capture-photo").addEventListener("click", () => openRoutePhotoPicker());
   $("#route-photo-input").addEventListener("change", async (event) => {
     const [file] = event.target.files;
     event.target.value = "";
-    if (file) {
-      const station = latestStationPoint();
-      if (station) await savePhoto(file, "route_points", station, state.routePhotoCapture);
+    const capture = state.routePhotoCapture;
+    if (file && capture) {
+      const parentReady = capture.parentReady ? await capture.parentReady : true;
+      const station = state.routePoints.find((point) =>
+        point.id === capture.parentRecordId && !point.is_deleted
+      );
+      if (parentReady && station) await savePhoto(file, "route_points", station, capture);
     }
     state.routePhotoCapture = null;
   });
@@ -1237,7 +1961,12 @@ function bindStaticEvents() {
   $("#survey-form").addEventListener("change", (event) => handleSurveyFieldInput(event.target));
   $("#survey-form").addEventListener("click", (event) => {
     const button = event.target.closest("button");
-    if (button) mutateSurveyFromButton(button);
+    if (!button) return;
+    if (button.hasAttribute("data-add-gps-sample")) {
+      addSurveyGpsSample().catch((error) => reportError(error, "GPS sample capture"));
+      return;
+    }
+    mutateSurveyFromButton(button).catch((error) => reportError(error, "Survey observation save"));
   });
   $("#survey-photo").addEventListener("click", () => {
     const timestamp = nowIso();
@@ -1245,6 +1974,7 @@ function bindStaticEvents() {
       timestamp,
       position: geoTracker.snapshot(timestamp),
       gpsObservedAt: geoTracker.lastFix?.captured_at || null,
+      observationContext: state.survey?.observation_context || null,
     };
     $("#survey-photo-input").click();
   });

@@ -199,10 +199,19 @@ export async function getRecordsBySession(storeName, sessionId) {
 }
 
 export async function updateRecord(storeName, id, updater) {
-  const current = await getRecord(storeName, id);
+  assertStoreName(storeName);
+  const db = await openTransitDB();
+  const transaction = db.transaction(storeName, "readwrite");
+  const store = transaction.objectStore(storeName);
+  const current = await requestAsPromise(store.get(id));
   if (!current) throw new Error(`${storeName} record not found: ${id}`);
   const next = updater(structuredClone(current));
-  await putRecord(storeName, next);
+  if (!next || typeof next !== "object" || typeof next.then === "function") {
+    transaction.abort();
+    throw new TypeError("Record updater must return an object synchronously");
+  }
+  await requestAsPromise(store.put(structuredClone(next)));
+  await transactionAsPromise(transaction);
   return next;
 }
 
@@ -255,6 +264,115 @@ export async function readAllData() {
   return Object.fromEntries(entries);
 }
 
+function recordTime(record) {
+  for (const field of ["updated_at", "deleted_at", "completed_at", "created_at", "timestamp", "started_at"]) {
+    const time = Date.parse(record?.[field]);
+    if (Number.isFinite(time)) return time;
+  }
+  return null;
+}
+
+function evidenceKey(value, field) {
+  if (value?.id !== undefined && value?.id !== null) return `id:${value.id}`;
+  if (field === "gps_samples") {
+    return JSON.stringify([
+      value?.timestamp,
+      value?.gps_observed_at,
+      value?.lat,
+      value?.long,
+      value?.gps_accuracy_m,
+      value?.gps_status,
+    ]);
+  }
+  if (field === "walk_samples") {
+    return JSON.stringify([
+      value?.started_at,
+      value?.ended_at,
+      value?.seconds,
+      value?.from_location,
+      value?.to_location,
+    ]);
+  }
+  return JSON.stringify([
+    value?.timestamp,
+    value?.route_id,
+    value?.destination_station,
+    value?.platform_location,
+  ]);
+}
+
+function unionEvidence(primary, secondary, field) {
+  const merged = new Map();
+  for (const value of [...(primary || []), ...(secondary || [])]) {
+    const key = evidenceKey(value, field);
+    if (!merged.has(key)) merged.set(key, value);
+  }
+  return [...merged.values()];
+}
+
+function mergeNestedCollection(primary, secondary, field) {
+  const merged = (primary || []).map((value) => structuredClone(value));
+
+  for (const [secondaryIndex, secondaryValue] of (secondary || []).entries()) {
+    let matchIndex = secondaryValue?.id == null
+      ? -1
+      : merged.findIndex((value) => value?.id === secondaryValue.id);
+    if (matchIndex < 0 && merged[secondaryIndex]
+      && (secondaryValue?.id == null || merged[secondaryIndex]?.id == null)) {
+      matchIndex = secondaryIndex;
+    }
+    if (matchIndex < 0) {
+      merged.push(structuredClone(secondaryValue));
+      continue;
+    }
+
+    const primaryValue = merged[matchIndex];
+    const combined = { ...secondaryValue, ...primaryValue };
+    if (field === "interchanges"
+      && (Array.isArray(primaryValue.walk_samples) || Array.isArray(secondaryValue.walk_samples))) {
+      combined.walk_samples = unionEvidence(
+        primaryValue.walk_samples,
+        secondaryValue.walk_samples,
+        "walk_samples",
+      );
+    }
+    merged[matchIndex] = combined;
+  }
+
+  return merged;
+}
+
+function mergeImportedRecord(current, incoming) {
+  const currentTime = recordTime(current);
+  const incomingTime = recordTime(incoming);
+  const incomingIsNewer = incomingTime !== null
+    && (currentTime === null || incomingTime > currentTime);
+  const preserveLocalTombstone = current.is_deleted === true;
+  const primary = preserveLocalTombstone || !incomingIsNewer ? current : incoming;
+  const secondary = primary === current ? incoming : current;
+  const merged = { ...secondary, ...primary };
+
+  for (const field of ["gps_samples", "train_arrivals"]) {
+    if (Array.isArray(current[field]) || Array.isArray(incoming[field])) {
+      merged[field] = unionEvidence(primary[field], secondary[field], field);
+    }
+  }
+  if (Array.isArray(current.photo_ids) || Array.isArray(incoming.photo_ids)) {
+    merged.photo_ids = [...new Set([...(primary.photo_ids || []), ...(secondary.photo_ids || [])])];
+  }
+  for (const field of ["interchanges", "exits"]) {
+    if (Array.isArray(current[field]) || Array.isArray(incoming[field])) {
+      merged[field] = mergeNestedCollection(primary[field], secondary[field], field);
+    }
+  }
+
+  if (preserveLocalTombstone) {
+    merged.is_deleted = true;
+    merged.deleted_at = current.deleted_at || merged.deleted_at || null;
+  }
+  return merged;
+}
+
 export async function importRecords(data, { replace = false } = {}) {
   const db = await openTransitDB();
   const transaction = db.transaction(STORE_NAMES, "readwrite");
@@ -264,7 +382,16 @@ export async function importRecords(data, { replace = false } = {}) {
       const store = transaction.objectStore(storeName);
       if (replace) store.clear();
       for (const record of data[storeName] || []) {
-        store.put(structuredClone(record));
+        const incoming = structuredClone(record);
+        if (replace) {
+          store.put(incoming);
+          continue;
+        }
+        const getRequest = store.get(incoming.id);
+        getRequest.onsuccess = () => {
+          const current = getRequest.result;
+          store.put(structuredClone(current ? mergeImportedRecord(current, incoming) : incoming));
+        };
       }
     }
   } catch (error) {

@@ -1,0 +1,6352 @@
+{
+  "meta": {
+    "version": "2026-07-19",
+    "generated_on": "2026-07-19",
+    "purpose": "Route and station selection reference; not field truth",
+    "scope": "Klang Valley MRT, LRT, Monorail, KTM Komuter, KLIA Ekspres and KLIA Transit; buses excluded",
+    "generator": {
+      "script": "scripts/build-rail-reference.py",
+      "version": "1.1.0",
+      "sha256": "cf963962672bfec42d8af49efce8d2e93139ab0900fdeeac28327d7639abf35c"
+    },
+    "regeneration_command": "python3 scripts/build-rail-reference.py --prasarana /tmp/prasarana-rapid-rail-20260719.zip --ktmb /tmp/ktmb-20260719.zip --planner-catalog /tmp/transit-planner-reference/frontend/src/app/station_catalog.json --planner-revision 651fa4a43ec486c093997c09dc35a37b95070b28 --retrieved 2026-07-19 --generated-on 2026-07-19 --output rail-reference.json",
+    "sources": [
+      {
+        "operator_id": "rapid-kl",
+        "url": "https://api.data.gov.my/gtfs-static/prasarana?category=rapid-rail-kl",
+        "retrieved": "2026-07-19",
+        "input_file": "prasarana-rapid-rail-20260719.zip",
+        "sha256": "079a1b5d72cbecd923a7271468c45572d36b60d2947acb497f440d1bd4888467"
+      },
+      {
+        "operator_id": "ktmb",
+        "url": "https://api.data.gov.my/gtfs-static/ktmb",
+        "retrieved": "2026-07-19",
+        "input_file": "ktmb-20260719.zip",
+        "sha256": "5e27971b663b8bc55239add6b213aedd73cd4bb392b9332cf799116f6c9a6138"
+      },
+      {
+        "operator_id": "erl",
+        "url": "https://www.kliaekspres.com/products-fares/klia-transit/",
+        "retrieved": "2026-07-19",
+        "method": "Station order is maintained explicitly in the generator; the linked page is not parsed."
+      }
+    ],
+    "planner_catalog": {
+      "input_file": "station_catalog.json",
+      "sha256": "1be1792e38ad41d47bcedc76e818639ecc98eb792dfc54e737869d5540f4b04a",
+      "revision": "651fa4a43ec486c093997c09dc35a37b95070b28",
+      "generated_at": "2026-06-30T06:52:33+00:00",
+      "source_build_dir": "data/otp/builds/20260630-lrt3-tmp"
+    },
+    "limitations": [
+      "ERL station order is hard-coded from the official product page because no ERL GTFS input is used.",
+      "ERL coordinates and enriched aliases come from the optional planner catalog; without it ERL coordinates are null."
+    ]
+  },
+  "operators": [
+    {
+      "id": "rapid-kl",
+      "name": "Rapid Rail",
+      "group": "MRT / LRT"
+    },
+    {
+      "id": "ktmb",
+      "name": "Keretapi Tanah Melayu Berhad (KTMB)",
+      "group": "KTM Komuter"
+    },
+    {
+      "id": "erl",
+      "name": "Express Rail Link (ERL)",
+      "group": "KLIA rail"
+    }
+  ],
+  "routes": [
+    {
+      "id": "rapid-kl-ag",
+      "line_code": "AG",
+      "name": "LRT Ampang Line",
+      "operator_id": "rapid-kl",
+      "mode": "LRT",
+      "color": "#e57200",
+      "source_route_id": "AG",
+      "source_url": "https://api.data.gov.my/gtfs-static/prasarana?category=rapid-rail-kl",
+      "directions": [
+        {
+          "id": "0",
+          "headsign": "From Ampang to Sentul Timur",
+          "stations": [
+            {
+              "id": "AG18",
+              "name": "Ampang",
+              "code": "AG18",
+              "lat": 3.150318,
+              "long": 101.760049,
+              "aliases": [
+                "Ampang LRT",
+                "Stesen LRT Ampang"
+              ]
+            },
+            {
+              "id": "AG17",
+              "name": "Cahaya",
+              "code": "AG17",
+              "lat": 3.140575,
+              "long": 101.756677,
+              "aliases": [
+                "Cahaya LRT",
+                "Stesen LRT Cahaya"
+              ]
+            },
+            {
+              "id": "AG16",
+              "name": "Cempaka",
+              "code": "AG16",
+              "lat": 3.138324,
+              "long": 101.752979,
+              "aliases": [
+                "Cempaka LRT",
+                "Stesen LRT Cempaka"
+              ]
+            },
+            {
+              "id": "AG15",
+              "name": "Pandan Indah",
+              "code": "AG15",
+              "lat": 3.134581,
+              "long": 101.746509,
+              "aliases": [
+                "Pandan Indah LRT",
+                "Stesen LRT Pandan Indah"
+              ]
+            },
+            {
+              "id": "AG14",
+              "name": "Pandan Jaya",
+              "code": "AG14",
+              "lat": 3.130141,
+              "long": 101.739122,
+              "aliases": [
+                "Pandan Jaya LRT",
+                "Stesen LRT Pandan Jaya",
+                "LRT PANDAN JAYA"
+              ]
+            },
+            {
+              "id": "AG13",
+              "name": "Maluri",
+              "code": "AG13",
+              "lat": 3.12329,
+              "long": 101.727283,
+              "aliases": [
+                "Maluri LRT",
+                "Stesen LRT Maluri"
+              ]
+            },
+            {
+              "id": "AG12",
+              "name": "Miharja",
+              "code": "AG12",
+              "lat": 3.120973,
+              "long": 101.717922,
+              "aliases": [
+                "Miharja LRT",
+                "Stesen LRT Miharja"
+              ]
+            },
+            {
+              "id": "AG11",
+              "name": "Chan Sow Lin",
+              "code": "AG11",
+              "lat": 3.128105,
+              "long": 101.715637,
+              "aliases": [
+                "Chan Sow Lin LRT",
+                "Stesen LRT Chan Sow Lin"
+              ]
+            },
+            {
+              "id": "AG10",
+              "name": "Pudu",
+              "code": "AG10",
+              "lat": 3.134879,
+              "long": 101.711957,
+              "aliases": [
+                "Pudu LRT",
+                "Stesen LRT Pudu"
+              ]
+            },
+            {
+              "id": "AG9",
+              "name": "Hang Tuah",
+              "code": "AG9",
+              "lat": 3.140012,
+              "long": 101.705984,
+              "aliases": [
+                "Hang Tuah LRT",
+                "Stesen LRT Hang Tuah"
+              ]
+            },
+            {
+              "id": "AG8",
+              "name": "Plaza Rakyat",
+              "code": "AG8",
+              "lat": 3.144049,
+              "long": 101.702105,
+              "aliases": [
+                "Plaza Rakyat LRT",
+                "Stesen LRT Plaza Rakyat"
+              ]
+            },
+            {
+              "id": "AG7",
+              "name": "Masjid Jamek",
+              "code": "AG7",
+              "lat": 3.14927,
+              "long": 101.696377,
+              "aliases": [
+                "Masjid Jamek LRT",
+                "Stesen LRT Masjid Jamek"
+              ]
+            },
+            {
+              "id": "AG6",
+              "name": "Bandaraya - UOB",
+              "code": "AG6",
+              "lat": 3.155567,
+              "long": 101.694485,
+              "aliases": [
+                "Bandaraya - Uob LRT",
+                "Stesen LRT Bandaraya - Uob"
+              ]
+            },
+            {
+              "id": "AG5",
+              "name": "Sultan Ismail",
+              "code": "AG5",
+              "lat": 3.161245,
+              "long": 101.694109,
+              "aliases": [
+                "Stesen LRT Sultan Ismail",
+                "Sultan Ismail LRT"
+              ]
+            },
+            {
+              "id": "AG4",
+              "name": "PWTC",
+              "code": "AG4",
+              "lat": 3.166333,
+              "long": 101.693586,
+              "aliases": [
+                "Pwtc LRT",
+                "Stesen LRT Pwtc"
+              ]
+            },
+            {
+              "id": "AG3",
+              "name": "Titiwangsa",
+              "code": "AG3",
+              "lat": 3.173497,
+              "long": 101.695367,
+              "aliases": [
+                "Stesen LRT Titiwangsa",
+                "Titiwangsa LRT"
+              ]
+            },
+            {
+              "id": "AG2",
+              "name": "Sentul",
+              "code": "AG2",
+              "lat": 3.178484,
+              "long": 101.695542,
+              "aliases": [
+                "Sentul LRT",
+                "Stesen LRT Sentul"
+              ]
+            },
+            {
+              "id": "AG1",
+              "name": "Sentul Timur",
+              "code": "AG1",
+              "lat": 3.185897,
+              "long": 101.695217,
+              "aliases": [
+                "Sentul Timur LRT",
+                "Stesen LRT Sentul Timur"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "1",
+          "headsign": "From Sentul Timur to Ampang",
+          "stations": [
+            {
+              "id": "AG1",
+              "name": "Sentul Timur",
+              "code": "AG1",
+              "lat": 3.185897,
+              "long": 101.695217,
+              "aliases": [
+                "Sentul Timur LRT",
+                "Stesen LRT Sentul Timur"
+              ]
+            },
+            {
+              "id": "AG2",
+              "name": "Sentul",
+              "code": "AG2",
+              "lat": 3.178484,
+              "long": 101.695542,
+              "aliases": [
+                "Sentul LRT",
+                "Stesen LRT Sentul"
+              ]
+            },
+            {
+              "id": "AG3",
+              "name": "Titiwangsa",
+              "code": "AG3",
+              "lat": 3.173497,
+              "long": 101.695367,
+              "aliases": [
+                "Stesen LRT Titiwangsa",
+                "Titiwangsa LRT"
+              ]
+            },
+            {
+              "id": "AG4",
+              "name": "PWTC",
+              "code": "AG4",
+              "lat": 3.166333,
+              "long": 101.693586,
+              "aliases": [
+                "Pwtc LRT",
+                "Stesen LRT Pwtc"
+              ]
+            },
+            {
+              "id": "AG5",
+              "name": "Sultan Ismail",
+              "code": "AG5",
+              "lat": 3.161245,
+              "long": 101.694109,
+              "aliases": [
+                "Stesen LRT Sultan Ismail",
+                "Sultan Ismail LRT"
+              ]
+            },
+            {
+              "id": "AG6",
+              "name": "Bandaraya - UOB",
+              "code": "AG6",
+              "lat": 3.155567,
+              "long": 101.694485,
+              "aliases": [
+                "Bandaraya - Uob LRT",
+                "Stesen LRT Bandaraya - Uob"
+              ]
+            },
+            {
+              "id": "AG7",
+              "name": "Masjid Jamek",
+              "code": "AG7",
+              "lat": 3.14927,
+              "long": 101.696377,
+              "aliases": [
+                "Masjid Jamek LRT",
+                "Stesen LRT Masjid Jamek"
+              ]
+            },
+            {
+              "id": "AG8",
+              "name": "Plaza Rakyat",
+              "code": "AG8",
+              "lat": 3.144049,
+              "long": 101.702105,
+              "aliases": [
+                "Plaza Rakyat LRT",
+                "Stesen LRT Plaza Rakyat"
+              ]
+            },
+            {
+              "id": "AG9",
+              "name": "Hang Tuah",
+              "code": "AG9",
+              "lat": 3.140012,
+              "long": 101.705984,
+              "aliases": [
+                "Hang Tuah LRT",
+                "Stesen LRT Hang Tuah"
+              ]
+            },
+            {
+              "id": "AG10",
+              "name": "Pudu",
+              "code": "AG10",
+              "lat": 3.134879,
+              "long": 101.711957,
+              "aliases": [
+                "Pudu LRT",
+                "Stesen LRT Pudu"
+              ]
+            },
+            {
+              "id": "AG11",
+              "name": "Chan Sow Lin",
+              "code": "AG11",
+              "lat": 3.128105,
+              "long": 101.715637,
+              "aliases": [
+                "Chan Sow Lin LRT",
+                "Stesen LRT Chan Sow Lin"
+              ]
+            },
+            {
+              "id": "AG12",
+              "name": "Miharja",
+              "code": "AG12",
+              "lat": 3.120973,
+              "long": 101.717922,
+              "aliases": [
+                "Miharja LRT",
+                "Stesen LRT Miharja"
+              ]
+            },
+            {
+              "id": "AG13",
+              "name": "Maluri",
+              "code": "AG13",
+              "lat": 3.12329,
+              "long": 101.727283,
+              "aliases": [
+                "Maluri LRT",
+                "Stesen LRT Maluri"
+              ]
+            },
+            {
+              "id": "AG14",
+              "name": "Pandan Jaya",
+              "code": "AG14",
+              "lat": 3.130141,
+              "long": 101.739122,
+              "aliases": [
+                "Pandan Jaya LRT",
+                "Stesen LRT Pandan Jaya",
+                "LRT PANDAN JAYA"
+              ]
+            },
+            {
+              "id": "AG15",
+              "name": "Pandan Indah",
+              "code": "AG15",
+              "lat": 3.134581,
+              "long": 101.746509,
+              "aliases": [
+                "Pandan Indah LRT",
+                "Stesen LRT Pandan Indah"
+              ]
+            },
+            {
+              "id": "AG16",
+              "name": "Cempaka",
+              "code": "AG16",
+              "lat": 3.138324,
+              "long": 101.752979,
+              "aliases": [
+                "Cempaka LRT",
+                "Stesen LRT Cempaka"
+              ]
+            },
+            {
+              "id": "AG17",
+              "name": "Cahaya",
+              "code": "AG17",
+              "lat": 3.140575,
+              "long": 101.756677,
+              "aliases": [
+                "Cahaya LRT",
+                "Stesen LRT Cahaya"
+              ]
+            },
+            {
+              "id": "AG18",
+              "name": "Ampang",
+              "code": "AG18",
+              "lat": 3.150318,
+              "long": 101.760049,
+              "aliases": [
+                "Ampang LRT",
+                "Stesen LRT Ampang"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rapid-kl-kj",
+      "line_code": "KJ",
+      "name": "LRT Kelana Jaya Line",
+      "operator_id": "rapid-kl",
+      "mode": "LRT",
+      "color": "#D50032",
+      "source_route_id": "KJ",
+      "source_url": "https://api.data.gov.my/gtfs-static/prasarana?category=rapid-rail-kl",
+      "directions": [
+        {
+          "id": "0",
+          "headsign": "From Putra Heights to Gombak",
+          "stations": [
+            {
+              "id": "KJ37",
+              "name": "Putra Heights",
+              "code": "KJ37",
+              "lat": 2.996227,
+              "long": 101.575462,
+              "aliases": [
+                "Putra Heights LRT",
+                "Stesen LRT Putra Heights"
+              ]
+            },
+            {
+              "id": "KJ36",
+              "name": "Subang Alam",
+              "code": "KJ36",
+              "lat": 3.009421,
+              "long": 101.572281,
+              "aliases": [
+                "Stesen LRT Subang Alam",
+                "Subang Alam LRT"
+              ]
+            },
+            {
+              "id": "KJ35",
+              "name": "Alam Megah",
+              "code": "KJ35",
+              "lat": 3.023151,
+              "long": 101.572029,
+              "aliases": [
+                "Alam Megah LRT",
+                "Stesen LRT Alam Megah"
+              ]
+            },
+            {
+              "id": "KJ34",
+              "name": "USJ 21",
+              "code": "KJ34",
+              "lat": 3.029881,
+              "long": 101.581711,
+              "aliases": [
+                "Stesen LRT Usj 21",
+                "Usj 21 LRT"
+              ]
+            },
+            {
+              "id": "KJ33",
+              "name": "Wawasan",
+              "code": "KJ33",
+              "lat": 3.035062,
+              "long": 101.588348,
+              "aliases": [
+                "Stesen LRT Wawasan",
+                "Wawasan LRT"
+              ]
+            },
+            {
+              "id": "KJ32",
+              "name": "Taipan",
+              "code": "KJ32",
+              "lat": 3.04815,
+              "long": 101.590233,
+              "aliases": [
+                "Stesen LRT Taipan",
+                "Taipan LRT"
+              ]
+            },
+            {
+              "id": "KJ31",
+              "name": "USJ 7",
+              "code": "KJ31",
+              "lat": 3.054956,
+              "long": 101.592194,
+              "aliases": [
+                "Stesen LRT Usj 7",
+                "Usj 7 LRT"
+              ]
+            },
+            {
+              "id": "KJ30",
+              "name": "SS 18",
+              "code": "KJ30",
+              "lat": 3.067182,
+              "long": 101.585945,
+              "aliases": [
+                "Ss 18 LRT",
+                "Stesen LRT Ss 18"
+              ]
+            },
+            {
+              "id": "KJ29",
+              "name": "SS 15",
+              "code": "KJ29",
+              "lat": 3.075972,
+              "long": 101.585983,
+              "aliases": [
+                "Ss 15 LRT",
+                "Stesen LRT Ss 15"
+              ]
+            },
+            {
+              "id": "KJ28",
+              "name": "Subang Jaya",
+              "code": "KJ28",
+              "lat": 3.08466,
+              "long": 101.588127,
+              "aliases": [
+                "Subang Jaya Interchange",
+                "Subang Jaya Station",
+                "Stesen Subang Jaya"
+              ]
+            },
+            {
+              "id": "KJ27",
+              "name": "Glenmarie",
+              "code": "KJ27",
+              "lat": 3.094732,
+              "long": 101.590622,
+              "aliases": [
+                "Glenmarie LRT",
+                "Stesen LRT Glenmarie"
+              ]
+            },
+            {
+              "id": "KJ26",
+              "name": "Ara Damansara",
+              "code": "KJ26",
+              "lat": 3.108643,
+              "long": 101.586372,
+              "aliases": [
+                "Ara Damansara LRT",
+                "Stesen LRT Ara Damansara"
+              ]
+            },
+            {
+              "id": "KJ25",
+              "name": "Lembah Subang",
+              "code": "KJ25",
+              "lat": 3.112094,
+              "long": 101.591034,
+              "aliases": [
+                "Lembah Subang LRT",
+                "Stesen LRT Lembah Subang",
+                "LRT LEMBAH SUBANG"
+              ]
+            },
+            {
+              "id": "KJ24",
+              "name": "Kelana Jaya",
+              "code": "KJ24",
+              "lat": 3.112497,
+              "long": 101.6043,
+              "aliases": [
+                "Kelana Jaya LRT",
+                "Stesen LRT Kelana Jaya"
+              ]
+            },
+            {
+              "id": "KJ23",
+              "name": "Taman Bahagia",
+              "code": "KJ23",
+              "lat": 3.11079,
+              "long": 101.612856,
+              "aliases": [
+                "Stesen LRT Taman Bahagia",
+                "Taman Bahagia LRT"
+              ]
+            },
+            {
+              "id": "KJ22",
+              "name": "Taman Paramount",
+              "code": "KJ22",
+              "lat": 3.104716,
+              "long": 101.623192,
+              "aliases": [
+                "Stesen LRT Taman Paramount",
+                "Taman Paramount LRT"
+              ]
+            },
+            {
+              "id": "KJ21",
+              "name": "Asia Jaya",
+              "code": "KJ21",
+              "lat": 3.104343,
+              "long": 101.637695,
+              "aliases": [
+                "Asia Jaya LRT",
+                "Stesen LRT Asia Jaya"
+              ]
+            },
+            {
+              "id": "KJ20",
+              "name": "Taman Jaya",
+              "code": "KJ20",
+              "lat": 3.104086,
+              "long": 101.645248,
+              "aliases": [
+                "Stesen LRT Taman Jaya",
+                "Taman Jaya LRT"
+              ]
+            },
+            {
+              "id": "KJ19",
+              "name": "Universiti",
+              "code": "KJ19",
+              "lat": 3.114616,
+              "long": 101.661639,
+              "aliases": [
+                "Stesen LRT Universiti",
+                "Universiti LRT"
+              ]
+            },
+            {
+              "id": "KJ18",
+              "name": "Kerinchi",
+              "code": "KJ18",
+              "lat": 3.115506,
+              "long": 101.668572,
+              "aliases": [
+                "Kerinchi LRT",
+                "Stesen LRT Kerinchi"
+              ]
+            },
+            {
+              "id": "KJ17",
+              "name": "Abdullah Hukum",
+              "code": "KJ17",
+              "lat": 3.118735,
+              "long": 101.672897,
+              "aliases": [
+                "Abdullah Hukum LRT",
+                "Stesen LRT Abdullah Hukum"
+              ]
+            },
+            {
+              "id": "KJ16",
+              "name": "Bangsar - Bank Rakyat",
+              "code": "KJ16",
+              "lat": 3.127588,
+              "long": 101.679062,
+              "aliases": [
+                "Bangsar - Bank Rakyat LRT",
+                "Stesen LRT Bangsar - Bank Rakyat"
+              ]
+            },
+            {
+              "id": "KJ15",
+              "name": "KL Sentral",
+              "code": "KJ15",
+              "lat": 3.13442,
+              "long": 101.68625,
+              "aliases": [
+                "KL SENTRAL - REDONE"
+              ]
+            },
+            {
+              "id": "KJ14",
+              "name": "Pasar Seni",
+              "code": "KJ14",
+              "lat": 3.142439,
+              "long": 101.69531,
+              "aliases": [
+                "Pasar Seni Interchange",
+                "Pasar Seni Station"
+              ]
+            },
+            {
+              "id": "KJ13",
+              "name": "Masjid Jamek",
+              "code": "KJ13",
+              "lat": 3.149714,
+              "long": 101.696815,
+              "aliases": [
+                "Masjid Jamek LRT",
+                "Stesen LRT Masjid Jamek"
+              ]
+            },
+            {
+              "id": "KJ12",
+              "name": "Dang Wangi",
+              "code": "KJ12",
+              "lat": 3.156942,
+              "long": 101.701975,
+              "aliases": [
+                "Dang Wangi LRT",
+                "Stesen LRT Dang Wangi"
+              ]
+            },
+            {
+              "id": "KJ11",
+              "name": "Kampung Baru - CBP Coopbank Pertama",
+              "code": "KJ11",
+              "lat": 3.161386,
+              "long": 101.706608,
+              "aliases": [
+                "Kampung Baru - Cbp Coopbank Pertama LRT",
+                "Stesen LRT Kampung Baru - Cbp Coopbank Pertama"
+              ]
+            },
+            {
+              "id": "KJ10",
+              "name": "KLCC",
+              "code": "KJ10",
+              "lat": 3.158935,
+              "long": 101.713287,
+              "aliases": [
+                "KLCC LRT",
+                "Stesen LRT KLCC"
+              ]
+            },
+            {
+              "id": "KJ9",
+              "name": "Ampang Park",
+              "code": "KJ9",
+              "lat": 3.159894,
+              "long": 101.719017,
+              "aliases": [
+                "Ampang Park LRT",
+                "Stesen LRT Ampang Park"
+              ]
+            },
+            {
+              "id": "KJ8",
+              "name": "Damai",
+              "code": "KJ8",
+              "lat": 3.164406,
+              "long": 101.724489,
+              "aliases": [
+                "Damai LRT",
+                "Stesen LRT Damai"
+              ]
+            },
+            {
+              "id": "KJ7",
+              "name": "Dato' Keramat",
+              "code": "KJ7",
+              "lat": 3.16509,
+              "long": 101.73184,
+              "aliases": [
+                "Dato' Keramat LRT",
+                "Stesen LRT Dato' Keramat"
+              ]
+            },
+            {
+              "id": "KJ6",
+              "name": "Jelatek",
+              "code": "KJ6",
+              "lat": 3.167204,
+              "long": 101.735344,
+              "aliases": [
+                "Jelatek LRT",
+                "Stesen LRT Jelatek"
+              ]
+            },
+            {
+              "id": "KJ5",
+              "name": "Setiawangsa",
+              "code": "KJ5",
+              "lat": 3.17576,
+              "long": 101.73584,
+              "aliases": [
+                "Setiawangsa LRT",
+                "Stesen LRT Setiawangsa"
+              ]
+            },
+            {
+              "id": "KJ4",
+              "name": "Sri Rampai",
+              "code": "KJ4",
+              "lat": 3.199176,
+              "long": 101.73747,
+              "aliases": [
+                "Sri Rampai LRT",
+                "Stesen LRT Sri Rampai",
+                "LRT SRI RAMPAI (OPP)",
+                "LRT Sri Rampai"
+              ]
+            },
+            {
+              "id": "KJ3",
+              "name": "Wangsa Maju",
+              "code": "KJ3",
+              "lat": 3.205751,
+              "long": 101.731796,
+              "aliases": [
+                "Stesen LRT Wangsa Maju",
+                "Wangsa Maju LRT"
+              ]
+            },
+            {
+              "id": "KJ2",
+              "name": "Taman Melati",
+              "code": "KJ2",
+              "lat": 3.219558,
+              "long": 101.72197,
+              "aliases": [
+                "Stesen LRT Taman Melati",
+                "Taman Melati LRT"
+              ]
+            },
+            {
+              "id": "KJ1",
+              "name": "Gombak",
+              "code": "KJ1",
+              "lat": 3.231793,
+              "long": 101.724427,
+              "aliases": [
+                "Gombak LRT",
+                "Stesen LRT Gombak"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "1",
+          "headsign": "From Gombak to Putra Heights",
+          "stations": [
+            {
+              "id": "KJ1",
+              "name": "Gombak",
+              "code": "KJ1",
+              "lat": 3.231793,
+              "long": 101.724427,
+              "aliases": [
+                "Gombak LRT",
+                "Stesen LRT Gombak"
+              ]
+            },
+            {
+              "id": "KJ2",
+              "name": "Taman Melati",
+              "code": "KJ2",
+              "lat": 3.219558,
+              "long": 101.72197,
+              "aliases": [
+                "Stesen LRT Taman Melati",
+                "Taman Melati LRT"
+              ]
+            },
+            {
+              "id": "KJ3",
+              "name": "Wangsa Maju",
+              "code": "KJ3",
+              "lat": 3.205751,
+              "long": 101.731796,
+              "aliases": [
+                "Stesen LRT Wangsa Maju",
+                "Wangsa Maju LRT"
+              ]
+            },
+            {
+              "id": "KJ4",
+              "name": "Sri Rampai",
+              "code": "KJ4",
+              "lat": 3.199176,
+              "long": 101.73747,
+              "aliases": [
+                "Sri Rampai LRT",
+                "Stesen LRT Sri Rampai",
+                "LRT SRI RAMPAI (OPP)",
+                "LRT Sri Rampai"
+              ]
+            },
+            {
+              "id": "KJ5",
+              "name": "Setiawangsa",
+              "code": "KJ5",
+              "lat": 3.17576,
+              "long": 101.73584,
+              "aliases": [
+                "Setiawangsa LRT",
+                "Stesen LRT Setiawangsa"
+              ]
+            },
+            {
+              "id": "KJ6",
+              "name": "Jelatek",
+              "code": "KJ6",
+              "lat": 3.167204,
+              "long": 101.735344,
+              "aliases": [
+                "Jelatek LRT",
+                "Stesen LRT Jelatek"
+              ]
+            },
+            {
+              "id": "KJ7",
+              "name": "Dato' Keramat",
+              "code": "KJ7",
+              "lat": 3.16509,
+              "long": 101.73184,
+              "aliases": [
+                "Dato' Keramat LRT",
+                "Stesen LRT Dato' Keramat"
+              ]
+            },
+            {
+              "id": "KJ8",
+              "name": "Damai",
+              "code": "KJ8",
+              "lat": 3.164406,
+              "long": 101.724489,
+              "aliases": [
+                "Damai LRT",
+                "Stesen LRT Damai"
+              ]
+            },
+            {
+              "id": "KJ9",
+              "name": "Ampang Park",
+              "code": "KJ9",
+              "lat": 3.159894,
+              "long": 101.719017,
+              "aliases": [
+                "Ampang Park LRT",
+                "Stesen LRT Ampang Park"
+              ]
+            },
+            {
+              "id": "KJ10",
+              "name": "KLCC",
+              "code": "KJ10",
+              "lat": 3.158935,
+              "long": 101.713287,
+              "aliases": [
+                "KLCC LRT",
+                "Stesen LRT KLCC"
+              ]
+            },
+            {
+              "id": "KJ11",
+              "name": "Kampung Baru - CBP Coopbank Pertama",
+              "code": "KJ11",
+              "lat": 3.161386,
+              "long": 101.706608,
+              "aliases": [
+                "Kampung Baru - Cbp Coopbank Pertama LRT",
+                "Stesen LRT Kampung Baru - Cbp Coopbank Pertama"
+              ]
+            },
+            {
+              "id": "KJ12",
+              "name": "Dang Wangi",
+              "code": "KJ12",
+              "lat": 3.156942,
+              "long": 101.701975,
+              "aliases": [
+                "Dang Wangi LRT",
+                "Stesen LRT Dang Wangi"
+              ]
+            },
+            {
+              "id": "KJ13",
+              "name": "Masjid Jamek",
+              "code": "KJ13",
+              "lat": 3.149714,
+              "long": 101.696815,
+              "aliases": [
+                "Masjid Jamek LRT",
+                "Stesen LRT Masjid Jamek"
+              ]
+            },
+            {
+              "id": "KJ14",
+              "name": "Pasar Seni",
+              "code": "KJ14",
+              "lat": 3.142439,
+              "long": 101.69531,
+              "aliases": [
+                "Pasar Seni Interchange",
+                "Pasar Seni Station"
+              ]
+            },
+            {
+              "id": "KJ15",
+              "name": "KL Sentral",
+              "code": "KJ15",
+              "lat": 3.13442,
+              "long": 101.68625,
+              "aliases": [
+                "KL SENTRAL - REDONE"
+              ]
+            },
+            {
+              "id": "KJ16",
+              "name": "Bangsar - Bank Rakyat",
+              "code": "KJ16",
+              "lat": 3.127588,
+              "long": 101.679062,
+              "aliases": [
+                "Bangsar - Bank Rakyat LRT",
+                "Stesen LRT Bangsar - Bank Rakyat"
+              ]
+            },
+            {
+              "id": "KJ17",
+              "name": "Abdullah Hukum",
+              "code": "KJ17",
+              "lat": 3.118735,
+              "long": 101.672897,
+              "aliases": [
+                "Abdullah Hukum LRT",
+                "Stesen LRT Abdullah Hukum"
+              ]
+            },
+            {
+              "id": "KJ18",
+              "name": "Kerinchi",
+              "code": "KJ18",
+              "lat": 3.115506,
+              "long": 101.668572,
+              "aliases": [
+                "Kerinchi LRT",
+                "Stesen LRT Kerinchi"
+              ]
+            },
+            {
+              "id": "KJ19",
+              "name": "Universiti",
+              "code": "KJ19",
+              "lat": 3.114616,
+              "long": 101.661639,
+              "aliases": [
+                "Stesen LRT Universiti",
+                "Universiti LRT"
+              ]
+            },
+            {
+              "id": "KJ20",
+              "name": "Taman Jaya",
+              "code": "KJ20",
+              "lat": 3.104086,
+              "long": 101.645248,
+              "aliases": [
+                "Stesen LRT Taman Jaya",
+                "Taman Jaya LRT"
+              ]
+            },
+            {
+              "id": "KJ21",
+              "name": "Asia Jaya",
+              "code": "KJ21",
+              "lat": 3.104343,
+              "long": 101.637695,
+              "aliases": [
+                "Asia Jaya LRT",
+                "Stesen LRT Asia Jaya"
+              ]
+            },
+            {
+              "id": "KJ22",
+              "name": "Taman Paramount",
+              "code": "KJ22",
+              "lat": 3.104716,
+              "long": 101.623192,
+              "aliases": [
+                "Stesen LRT Taman Paramount",
+                "Taman Paramount LRT"
+              ]
+            },
+            {
+              "id": "KJ23",
+              "name": "Taman Bahagia",
+              "code": "KJ23",
+              "lat": 3.11079,
+              "long": 101.612856,
+              "aliases": [
+                "Stesen LRT Taman Bahagia",
+                "Taman Bahagia LRT"
+              ]
+            },
+            {
+              "id": "KJ24",
+              "name": "Kelana Jaya",
+              "code": "KJ24",
+              "lat": 3.112497,
+              "long": 101.6043,
+              "aliases": [
+                "Kelana Jaya LRT",
+                "Stesen LRT Kelana Jaya"
+              ]
+            },
+            {
+              "id": "KJ25",
+              "name": "Lembah Subang",
+              "code": "KJ25",
+              "lat": 3.112094,
+              "long": 101.591034,
+              "aliases": [
+                "Lembah Subang LRT",
+                "Stesen LRT Lembah Subang",
+                "LRT LEMBAH SUBANG"
+              ]
+            },
+            {
+              "id": "KJ26",
+              "name": "Ara Damansara",
+              "code": "KJ26",
+              "lat": 3.108643,
+              "long": 101.586372,
+              "aliases": [
+                "Ara Damansara LRT",
+                "Stesen LRT Ara Damansara"
+              ]
+            },
+            {
+              "id": "KJ27",
+              "name": "Glenmarie",
+              "code": "KJ27",
+              "lat": 3.094732,
+              "long": 101.590622,
+              "aliases": [
+                "Glenmarie LRT",
+                "Stesen LRT Glenmarie"
+              ]
+            },
+            {
+              "id": "KJ28",
+              "name": "Subang Jaya",
+              "code": "KJ28",
+              "lat": 3.08466,
+              "long": 101.588127,
+              "aliases": [
+                "Subang Jaya Interchange",
+                "Subang Jaya Station",
+                "Stesen Subang Jaya"
+              ]
+            },
+            {
+              "id": "KJ29",
+              "name": "SS 15",
+              "code": "KJ29",
+              "lat": 3.075972,
+              "long": 101.585983,
+              "aliases": [
+                "Ss 15 LRT",
+                "Stesen LRT Ss 15"
+              ]
+            },
+            {
+              "id": "KJ30",
+              "name": "SS 18",
+              "code": "KJ30",
+              "lat": 3.067182,
+              "long": 101.585945,
+              "aliases": [
+                "Ss 18 LRT",
+                "Stesen LRT Ss 18"
+              ]
+            },
+            {
+              "id": "KJ31",
+              "name": "USJ 7",
+              "code": "KJ31",
+              "lat": 3.054956,
+              "long": 101.592194,
+              "aliases": [
+                "Stesen LRT Usj 7",
+                "Usj 7 LRT"
+              ]
+            },
+            {
+              "id": "KJ32",
+              "name": "Taipan",
+              "code": "KJ32",
+              "lat": 3.04815,
+              "long": 101.590233,
+              "aliases": [
+                "Stesen LRT Taipan",
+                "Taipan LRT"
+              ]
+            },
+            {
+              "id": "KJ33",
+              "name": "Wawasan",
+              "code": "KJ33",
+              "lat": 3.035062,
+              "long": 101.588348,
+              "aliases": [
+                "Stesen LRT Wawasan",
+                "Wawasan LRT"
+              ]
+            },
+            {
+              "id": "KJ34",
+              "name": "USJ 21",
+              "code": "KJ34",
+              "lat": 3.029881,
+              "long": 101.581711,
+              "aliases": [
+                "Stesen LRT Usj 21",
+                "Usj 21 LRT"
+              ]
+            },
+            {
+              "id": "KJ35",
+              "name": "Alam Megah",
+              "code": "KJ35",
+              "lat": 3.023151,
+              "long": 101.572029,
+              "aliases": [
+                "Alam Megah LRT",
+                "Stesen LRT Alam Megah"
+              ]
+            },
+            {
+              "id": "KJ36",
+              "name": "Subang Alam",
+              "code": "KJ36",
+              "lat": 3.009421,
+              "long": 101.572281,
+              "aliases": [
+                "Stesen LRT Subang Alam",
+                "Subang Alam LRT"
+              ]
+            },
+            {
+              "id": "KJ37",
+              "name": "Putra Heights",
+              "code": "KJ37",
+              "lat": 2.996227,
+              "long": 101.575462,
+              "aliases": [
+                "Putra Heights LRT",
+                "Stesen LRT Putra Heights"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rapid-kl-sp",
+      "line_code": "SP",
+      "name": "LRT Sri Petaling Line",
+      "operator_id": "rapid-kl",
+      "mode": "LRT",
+      "color": "#76232f",
+      "source_route_id": "PH",
+      "source_url": "https://api.data.gov.my/gtfs-static/prasarana?category=rapid-rail-kl",
+      "directions": [
+        {
+          "id": "0",
+          "headsign": "From Putra Heights to Sentul Timur",
+          "stations": [
+            {
+              "id": "SP31",
+              "name": "Putra Heights",
+              "code": "SP31",
+              "lat": 2.996016,
+              "long": 101.575521,
+              "aliases": [
+                "Putra Heights LRT",
+                "Stesen LRT Putra Heights"
+              ]
+            },
+            {
+              "id": "SP29",
+              "name": "Puchong Prima",
+              "code": "SP29",
+              "lat": 2.999808,
+              "long": 101.596692,
+              "aliases": [
+                "Puchong Prima LRT",
+                "Stesen LRT Puchong Prima"
+              ]
+            },
+            {
+              "id": "SP28",
+              "name": "Puchong Perdana",
+              "code": "SP28",
+              "lat": 3.007913,
+              "long": 101.605021,
+              "aliases": [
+                "Puchong Perdana LRT",
+                "Stesen LRT Puchong Perdana",
+                "LRT PUCHONG PERDANA"
+              ]
+            },
+            {
+              "id": "SP27",
+              "name": "Bandar Puteri",
+              "code": "SP27",
+              "lat": 3.017111,
+              "long": 101.612855,
+              "aliases": [
+                "Bandar Puteri LRT",
+                "Stesen LRT Bandar Puteri"
+              ]
+            },
+            {
+              "id": "SP26",
+              "name": "Taman Perindustrian Puchong",
+              "code": "SP26",
+              "lat": 3.022814,
+              "long": 101.613514,
+              "aliases": [
+                "Stesen LRT Taman Perindustrian Puchong",
+                "Taman Perindustrian Puchong LRT"
+              ]
+            },
+            {
+              "id": "SP25",
+              "name": "Pusat Bandar Puchong",
+              "code": "SP25",
+              "lat": 3.033194,
+              "long": 101.616057,
+              "aliases": [
+                "Pusat Bandar Puchong LRT",
+                "Stesen LRT Pusat Bandar Puchong"
+              ]
+            },
+            {
+              "id": "SP24",
+              "name": "IOI Puchong Jaya",
+              "code": "SP24",
+              "lat": 3.048101,
+              "long": 101.62095,
+              "aliases": [
+                "Ioi Puchong Jaya LRT",
+                "Stesen LRT Ioi Puchong Jaya"
+              ]
+            },
+            {
+              "id": "SP22",
+              "name": "Kinrara",
+              "code": "SP22",
+              "lat": 3.050506,
+              "long": 101.644294,
+              "aliases": [
+                "Kinrara LRT",
+                "Stesen LRT Kinrara"
+              ]
+            },
+            {
+              "id": "SP21",
+              "name": "Alam Sutera",
+              "code": "SP21",
+              "lat": 3.0547,
+              "long": 101.656468,
+              "aliases": [
+                "Alam Sutera LRT",
+                "Stesen LRT Alam Sutera"
+              ]
+            },
+            {
+              "id": "SP20",
+              "name": "Muhibbah",
+              "code": "SP20",
+              "lat": 3.062229,
+              "long": 101.662552,
+              "aliases": [
+                "Muhibbah LRT",
+                "Stesen LRT Muhibbah"
+              ]
+            },
+            {
+              "id": "SP19",
+              "name": "Awan Besar",
+              "code": "SP19",
+              "lat": 3.062131,
+              "long": 101.670555,
+              "aliases": [
+                "Awan Besar LRT",
+                "Stesen LRT Awan Besar"
+              ]
+            },
+            {
+              "id": "SP18",
+              "name": "Sri Petaling",
+              "code": "SP18",
+              "lat": 3.061445,
+              "long": 101.687074,
+              "aliases": [
+                "Sri Petaling LRT",
+                "Stesen LRT Sri Petaling"
+              ]
+            },
+            {
+              "id": "SP17",
+              "name": "Bukit Jalil",
+              "code": "SP17",
+              "lat": 3.058196,
+              "long": 101.692125,
+              "aliases": [
+                "Bukit Jalil LRT",
+                "Stesen LRT Bukit Jalil"
+              ]
+            },
+            {
+              "id": "SP16",
+              "name": "Sungai Besi",
+              "code": "SP16",
+              "lat": 3.063842,
+              "long": 101.708062,
+              "aliases": [
+                "Stesen LRT Sungai Besi",
+                "Sungai Besi LRT"
+              ]
+            },
+            {
+              "id": "SP15",
+              "name": "Bandar Tasik Selatan",
+              "code": "SP15",
+              "lat": 3.076058,
+              "long": 101.711107,
+              "aliases": [
+                "Bandar Tasik Selatan LRT",
+                "Stesen LRT Bandar Tasik Selatan"
+              ]
+            },
+            {
+              "id": "SP14",
+              "name": "Bandar Tun Razak",
+              "code": "SP14",
+              "lat": 3.089576,
+              "long": 101.712466,
+              "aliases": [
+                "Bandar Tun Razak LRT",
+                "Stesen LRT Bandar Tun Razak"
+              ]
+            },
+            {
+              "id": "SP13",
+              "name": "Salak Selatan",
+              "code": "SP13",
+              "lat": 3.102201,
+              "long": 101.706179,
+              "aliases": [
+                "Salak Selatan LRT",
+                "Stesen LRT Salak Selatan"
+              ]
+            },
+            {
+              "id": "SP12",
+              "name": "Cheras",
+              "code": "SP12",
+              "lat": 3.112609,
+              "long": 101.714178,
+              "aliases": [
+                "Cheras LRT",
+                "Stesen LRT Cheras",
+                "LRT CHERAS"
+              ]
+            },
+            {
+              "id": "SP11",
+              "name": "Chan Sow Lin",
+              "code": "SP11",
+              "lat": 3.128105,
+              "long": 101.715637,
+              "aliases": [
+                "Chan Sow Lin LRT",
+                "Stesen LRT Chan Sow Lin"
+              ]
+            },
+            {
+              "id": "SP10",
+              "name": "Pudu",
+              "code": "SP10",
+              "lat": 3.134879,
+              "long": 101.711957,
+              "aliases": [
+                "Pudu LRT",
+                "Stesen LRT Pudu"
+              ]
+            },
+            {
+              "id": "SP9",
+              "name": "Hang Tuah",
+              "code": "SP9",
+              "lat": 3.140012,
+              "long": 101.705984,
+              "aliases": [
+                "Hang Tuah LRT",
+                "Stesen LRT Hang Tuah"
+              ]
+            },
+            {
+              "id": "SP8",
+              "name": "Plaza Rakyat",
+              "code": "SP8",
+              "lat": 3.144049,
+              "long": 101.702105,
+              "aliases": [
+                "Plaza Rakyat LRT",
+                "Stesen LRT Plaza Rakyat"
+              ]
+            },
+            {
+              "id": "SP7",
+              "name": "Masjid Jamek",
+              "code": "SP7",
+              "lat": 3.14927,
+              "long": 101.696377,
+              "aliases": [
+                "Masjid Jamek LRT",
+                "Stesen LRT Masjid Jamek"
+              ]
+            },
+            {
+              "id": "SP6",
+              "name": "Bandaraya - UOB",
+              "code": "SP6",
+              "lat": 3.155567,
+              "long": 101.694485,
+              "aliases": [
+                "Bandaraya - Uob LRT",
+                "Stesen LRT Bandaraya - Uob"
+              ]
+            },
+            {
+              "id": "SP5",
+              "name": "Sultan Ismail",
+              "code": "SP5",
+              "lat": 3.161245,
+              "long": 101.694109,
+              "aliases": [
+                "Stesen LRT Sultan Ismail",
+                "Sultan Ismail LRT"
+              ]
+            },
+            {
+              "id": "SP4",
+              "name": "PWTC",
+              "code": "SP4",
+              "lat": 3.166333,
+              "long": 101.693586,
+              "aliases": [
+                "Pwtc LRT",
+                "Stesen LRT Pwtc"
+              ]
+            },
+            {
+              "id": "SP3",
+              "name": "Titiwangsa",
+              "code": "SP3",
+              "lat": 3.173497,
+              "long": 101.695367,
+              "aliases": [
+                "Stesen LRT Titiwangsa",
+                "Titiwangsa LRT"
+              ]
+            },
+            {
+              "id": "SP2",
+              "name": "Sentul",
+              "code": "SP2",
+              "lat": 3.178484,
+              "long": 101.695542,
+              "aliases": [
+                "Sentul LRT",
+                "Stesen LRT Sentul"
+              ]
+            },
+            {
+              "id": "SP1",
+              "name": "Sentul Timur",
+              "code": "SP1",
+              "lat": 3.185897,
+              "long": 101.695217,
+              "aliases": [
+                "Sentul Timur LRT",
+                "Stesen LRT Sentul Timur"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "1",
+          "headsign": "From Sentul Timur to Putra Heights",
+          "stations": [
+            {
+              "id": "SP1",
+              "name": "Sentul Timur",
+              "code": "SP1",
+              "lat": 3.185897,
+              "long": 101.695217,
+              "aliases": [
+                "Sentul Timur LRT",
+                "Stesen LRT Sentul Timur"
+              ]
+            },
+            {
+              "id": "SP2",
+              "name": "Sentul",
+              "code": "SP2",
+              "lat": 3.178484,
+              "long": 101.695542,
+              "aliases": [
+                "Sentul LRT",
+                "Stesen LRT Sentul"
+              ]
+            },
+            {
+              "id": "SP3",
+              "name": "Titiwangsa",
+              "code": "SP3",
+              "lat": 3.173497,
+              "long": 101.695367,
+              "aliases": [
+                "Stesen LRT Titiwangsa",
+                "Titiwangsa LRT"
+              ]
+            },
+            {
+              "id": "SP4",
+              "name": "PWTC",
+              "code": "SP4",
+              "lat": 3.166333,
+              "long": 101.693586,
+              "aliases": [
+                "Pwtc LRT",
+                "Stesen LRT Pwtc"
+              ]
+            },
+            {
+              "id": "SP5",
+              "name": "Sultan Ismail",
+              "code": "SP5",
+              "lat": 3.161245,
+              "long": 101.694109,
+              "aliases": [
+                "Stesen LRT Sultan Ismail",
+                "Sultan Ismail LRT"
+              ]
+            },
+            {
+              "id": "SP6",
+              "name": "Bandaraya - UOB",
+              "code": "SP6",
+              "lat": 3.155567,
+              "long": 101.694485,
+              "aliases": [
+                "Bandaraya - Uob LRT",
+                "Stesen LRT Bandaraya - Uob"
+              ]
+            },
+            {
+              "id": "SP7",
+              "name": "Masjid Jamek",
+              "code": "SP7",
+              "lat": 3.14927,
+              "long": 101.696377,
+              "aliases": [
+                "Masjid Jamek LRT",
+                "Stesen LRT Masjid Jamek"
+              ]
+            },
+            {
+              "id": "SP8",
+              "name": "Plaza Rakyat",
+              "code": "SP8",
+              "lat": 3.144049,
+              "long": 101.702105,
+              "aliases": [
+                "Plaza Rakyat LRT",
+                "Stesen LRT Plaza Rakyat"
+              ]
+            },
+            {
+              "id": "SP9",
+              "name": "Hang Tuah",
+              "code": "SP9",
+              "lat": 3.140012,
+              "long": 101.705984,
+              "aliases": [
+                "Hang Tuah LRT",
+                "Stesen LRT Hang Tuah"
+              ]
+            },
+            {
+              "id": "SP10",
+              "name": "Pudu",
+              "code": "SP10",
+              "lat": 3.134879,
+              "long": 101.711957,
+              "aliases": [
+                "Pudu LRT",
+                "Stesen LRT Pudu"
+              ]
+            },
+            {
+              "id": "SP11",
+              "name": "Chan Sow Lin",
+              "code": "SP11",
+              "lat": 3.128105,
+              "long": 101.715637,
+              "aliases": [
+                "Chan Sow Lin LRT",
+                "Stesen LRT Chan Sow Lin"
+              ]
+            },
+            {
+              "id": "SP12",
+              "name": "Cheras",
+              "code": "SP12",
+              "lat": 3.112609,
+              "long": 101.714178,
+              "aliases": [
+                "Cheras LRT",
+                "Stesen LRT Cheras",
+                "LRT CHERAS"
+              ]
+            },
+            {
+              "id": "SP13",
+              "name": "Salak Selatan",
+              "code": "SP13",
+              "lat": 3.102201,
+              "long": 101.706179,
+              "aliases": [
+                "Salak Selatan LRT",
+                "Stesen LRT Salak Selatan"
+              ]
+            },
+            {
+              "id": "SP14",
+              "name": "Bandar Tun Razak",
+              "code": "SP14",
+              "lat": 3.089576,
+              "long": 101.712466,
+              "aliases": [
+                "Bandar Tun Razak LRT",
+                "Stesen LRT Bandar Tun Razak"
+              ]
+            },
+            {
+              "id": "SP15",
+              "name": "Bandar Tasik Selatan",
+              "code": "SP15",
+              "lat": 3.076058,
+              "long": 101.711107,
+              "aliases": [
+                "Bandar Tasik Selatan LRT",
+                "Stesen LRT Bandar Tasik Selatan"
+              ]
+            },
+            {
+              "id": "SP16",
+              "name": "Sungai Besi",
+              "code": "SP16",
+              "lat": 3.063842,
+              "long": 101.708062,
+              "aliases": [
+                "Stesen LRT Sungai Besi",
+                "Sungai Besi LRT"
+              ]
+            },
+            {
+              "id": "SP17",
+              "name": "Bukit Jalil",
+              "code": "SP17",
+              "lat": 3.058196,
+              "long": 101.692125,
+              "aliases": [
+                "Bukit Jalil LRT",
+                "Stesen LRT Bukit Jalil"
+              ]
+            },
+            {
+              "id": "SP18",
+              "name": "Sri Petaling",
+              "code": "SP18",
+              "lat": 3.061445,
+              "long": 101.687074,
+              "aliases": [
+                "Sri Petaling LRT",
+                "Stesen LRT Sri Petaling"
+              ]
+            },
+            {
+              "id": "SP19",
+              "name": "Awan Besar",
+              "code": "SP19",
+              "lat": 3.062131,
+              "long": 101.670555,
+              "aliases": [
+                "Awan Besar LRT",
+                "Stesen LRT Awan Besar"
+              ]
+            },
+            {
+              "id": "SP20",
+              "name": "Muhibbah",
+              "code": "SP20",
+              "lat": 3.062229,
+              "long": 101.662552,
+              "aliases": [
+                "Muhibbah LRT",
+                "Stesen LRT Muhibbah"
+              ]
+            },
+            {
+              "id": "SP21",
+              "name": "Alam Sutera",
+              "code": "SP21",
+              "lat": 3.0547,
+              "long": 101.656468,
+              "aliases": [
+                "Alam Sutera LRT",
+                "Stesen LRT Alam Sutera"
+              ]
+            },
+            {
+              "id": "SP22",
+              "name": "Kinrara",
+              "code": "SP22",
+              "lat": 3.050506,
+              "long": 101.644294,
+              "aliases": [
+                "Kinrara LRT",
+                "Stesen LRT Kinrara"
+              ]
+            },
+            {
+              "id": "SP24",
+              "name": "IOI Puchong Jaya",
+              "code": "SP24",
+              "lat": 3.048101,
+              "long": 101.62095,
+              "aliases": [
+                "Ioi Puchong Jaya LRT",
+                "Stesen LRT Ioi Puchong Jaya"
+              ]
+            },
+            {
+              "id": "SP25",
+              "name": "Pusat Bandar Puchong",
+              "code": "SP25",
+              "lat": 3.033194,
+              "long": 101.616057,
+              "aliases": [
+                "Pusat Bandar Puchong LRT",
+                "Stesen LRT Pusat Bandar Puchong"
+              ]
+            },
+            {
+              "id": "SP26",
+              "name": "Taman Perindustrian Puchong",
+              "code": "SP26",
+              "lat": 3.022814,
+              "long": 101.613514,
+              "aliases": [
+                "Stesen LRT Taman Perindustrian Puchong",
+                "Taman Perindustrian Puchong LRT"
+              ]
+            },
+            {
+              "id": "SP27",
+              "name": "Bandar Puteri",
+              "code": "SP27",
+              "lat": 3.017111,
+              "long": 101.612855,
+              "aliases": [
+                "Bandar Puteri LRT",
+                "Stesen LRT Bandar Puteri"
+              ]
+            },
+            {
+              "id": "SP28",
+              "name": "Puchong Perdana",
+              "code": "SP28",
+              "lat": 3.007913,
+              "long": 101.605021,
+              "aliases": [
+                "Puchong Perdana LRT",
+                "Stesen LRT Puchong Perdana",
+                "LRT PUCHONG PERDANA"
+              ]
+            },
+            {
+              "id": "SP29",
+              "name": "Puchong Prima",
+              "code": "SP29",
+              "lat": 2.999808,
+              "long": 101.596692,
+              "aliases": [
+                "Puchong Prima LRT",
+                "Stesen LRT Puchong Prima"
+              ]
+            },
+            {
+              "id": "SP31",
+              "name": "Putra Heights",
+              "code": "SP31",
+              "lat": 2.996016,
+              "long": 101.575521,
+              "aliases": [
+                "Putra Heights LRT",
+                "Stesen LRT Putra Heights"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rapid-kl-kg",
+      "line_code": "KG",
+      "name": "MRT Kajang Line",
+      "operator_id": "rapid-kl",
+      "mode": "MRT",
+      "color": "#047940",
+      "source_route_id": "KGL",
+      "source_url": "https://api.data.gov.my/gtfs-static/prasarana?category=rapid-rail-kl",
+      "directions": [
+        {
+          "id": "0",
+          "headsign": "From Kwasa Damansara to Kajang",
+          "stations": [
+            {
+              "id": "KG04",
+              "name": "Kwasa Damansara",
+              "code": "KG04",
+              "lat": 3.176146,
+              "long": 101.572052,
+              "aliases": [
+                "Kwasa Damansara MRT",
+                "Stesen MRT Kwasa Damansara"
+              ]
+            },
+            {
+              "id": "KG05",
+              "name": "Kwasa Sentral",
+              "code": "KG05",
+              "lat": 3.170112,
+              "long": 101.564651,
+              "aliases": [
+                "Kwasa Sentral MRT",
+                "Stesen MRT Kwasa Sentral",
+                "MRT KWASA SENTRAL PINTU A",
+                "MRT Kwasa Sentral"
+              ]
+            },
+            {
+              "id": "KG06",
+              "name": "Kota Damansara",
+              "code": "KG06",
+              "lat": 3.150134,
+              "long": 101.57869,
+              "aliases": [
+                "Kota Damansara MRT",
+                "Stesen MRT Kota Damansara",
+                "MRT KOTA DAMANSARA PINTU A",
+                "MRT Kota Damansara"
+              ]
+            },
+            {
+              "id": "KG07",
+              "name": "Surian",
+              "code": "KG07",
+              "lat": 3.14948,
+              "long": 101.593925,
+              "aliases": [
+                "Stesen MRT Surian",
+                "Surian MRT",
+                "MRT SURIAN PINTU B",
+                "MRT Surian",
+                "MRT SURIAN PINTU A"
+              ]
+            },
+            {
+              "id": "KG08",
+              "name": "Mutiara Damansara",
+              "code": "KG08",
+              "lat": 3.155301,
+              "long": 101.609077,
+              "aliases": [
+                "Mutiara Damansara MRT",
+                "Stesen MRT Mutiara Damansara",
+                "MRT MUTIARA DAMANSARA PINTU B",
+                "MRT Mutiara Damansara",
+                "MRT MUTIARA DAMANSARA PINTU C"
+              ]
+            },
+            {
+              "id": "KG09",
+              "name": "Bandar Utama",
+              "code": "KG09",
+              "lat": 3.14671,
+              "long": 101.618599,
+              "aliases": [
+                "Bandar Utama Interchange",
+                "Bandar Utama Station",
+                "Stesen Bandar Utama"
+              ]
+            },
+            {
+              "id": "KG10",
+              "name": "Taman Tun Dr Ismail",
+              "code": "KG10",
+              "lat": 3.13613,
+              "long": 101.630539,
+              "aliases": [
+                "Stesen MRT Taman Tun Dr Ismail",
+                "Taman Tun Dr Ismail MRT"
+              ]
+            },
+            {
+              "id": "KG12",
+              "name": "Phileo Damansara",
+              "code": "KG12",
+              "lat": 3.129864,
+              "long": 101.642471,
+              "aliases": [
+                "Phileo Damansara MRT",
+                "Stesen MRT Phileo Damansara",
+                "MRT PHILEO DAMANSARA PINTU A",
+                "MRT Phileo Damansara"
+              ]
+            },
+            {
+              "id": "KG13",
+              "name": "Pusat Bandar Damansara",
+              "code": "KG13",
+              "lat": 3.143444,
+              "long": 101.662857,
+              "aliases": [
+                "Pusat Bandar Damansara MRT",
+                "Stesen MRT Pusat Bandar Damansara",
+                "MRT PUSAT BANDAR DAMANSARA PINTU A",
+                "MRT Pusat Bandar Damansara"
+              ]
+            },
+            {
+              "id": "KG14",
+              "name": "Semantan",
+              "code": "KG14",
+              "lat": 3.150977,
+              "long": 101.665497,
+              "aliases": [
+                "Semantan MRT",
+                "Stesen MRT Semantan",
+                "MRT SEMANTAN PINTU A",
+                "MRT Semantan"
+              ]
+            },
+            {
+              "id": "KG15",
+              "name": "Muzium Negara",
+              "code": "KG15",
+              "lat": 3.137317,
+              "long": 101.687336,
+              "aliases": [
+                "Muzium Negara MRT",
+                "Stesen MRT Muzium Negara"
+              ]
+            },
+            {
+              "id": "KG16",
+              "name": "Pasar Seni",
+              "code": "KG16",
+              "lat": 3.142293265,
+              "long": 101.6955642,
+              "aliases": [
+                "Pasar Seni Interchange",
+                "Pasar Seni Station"
+              ]
+            },
+            {
+              "id": "KG17",
+              "name": "Merdeka",
+              "code": "KG17",
+              "lat": 3.141969,
+              "long": 101.70205,
+              "aliases": [
+                "Merdeka MRT",
+                "Stesen MRT Merdeka"
+              ]
+            },
+            {
+              "id": "KG18A",
+              "name": "Bukit Bintang",
+              "code": "KG18A",
+              "lat": 3.146503,
+              "long": 101.710947,
+              "aliases": [
+                "Bukit Bintang MRT",
+                "Stesen MRT Bukit Bintang"
+              ]
+            },
+            {
+              "id": "KG20",
+              "name": "Tun Razak Exchange",
+              "code": "KG20",
+              "lat": 3.142403,
+              "long": 101.720156,
+              "aliases": [
+                "TRX / Tun Razak Exchange Interchange",
+                "TRX",
+                "Tun Razak Exchange Station",
+                "MRT TUN RAZAK EXCHANGE PINTU B",
+                "MRT Tun Razak Exchange"
+              ]
+            },
+            {
+              "id": "KG21",
+              "name": "Cochrane",
+              "code": "KG21",
+              "lat": 3.132829,
+              "long": 101.722962,
+              "aliases": [
+                "Cochrane MRT",
+                "Stesen MRT Cochrane",
+                "MRT COCHRANE PINTU A",
+                "MRT Cochrane"
+              ]
+            },
+            {
+              "id": "KG22",
+              "name": "Maluri",
+              "code": "KG22",
+              "lat": 3.123623,
+              "long": 101.727809,
+              "aliases": [
+                "Maluri MRT",
+                "Stesen MRT Maluri",
+                "MRT MALURI PINTU B",
+                "MRT Maluri",
+                "MRT MALURI PINTU D"
+              ]
+            },
+            {
+              "id": "KG23",
+              "name": "Taman Pertama",
+              "code": "KG23",
+              "lat": 3.112547,
+              "long": 101.729371,
+              "aliases": [
+                "Stesen MRT Taman Pertama",
+                "Taman Pertama MRT"
+              ]
+            },
+            {
+              "id": "KG24",
+              "name": "Taman Midah",
+              "code": "KG24",
+              "lat": 3.104505,
+              "long": 101.732186,
+              "aliases": [
+                "Stesen MRT Taman Midah",
+                "Taman Midah MRT",
+                "MRT TAMAN MIDAH PINTU A",
+                "MRT Taman Midah",
+                "MRT TAMAN MIDAH PINTU B"
+              ]
+            },
+            {
+              "id": "KG25",
+              "name": "Taman Mutiara",
+              "code": "KG25",
+              "lat": 3.090989,
+              "long": 101.740453,
+              "aliases": [
+                "Stesen MRT Taman Mutiara",
+                "Taman Mutiara MRT",
+                "MRT TAMAN MUTIARA PINTU B",
+                "MRT Taman Mutiara"
+              ]
+            },
+            {
+              "id": "KG26",
+              "name": "Taman Connaught",
+              "code": "KG26",
+              "lat": 3.079172,
+              "long": 101.74522,
+              "aliases": [
+                "Stesen MRT Taman Connaught",
+                "Taman Connaught MRT",
+                "MRT TAMAN CONNAUGHT PINTU C",
+                "MRT Taman Connaught",
+                "MRT TAMAN CONNAUGHT PINTU A",
+                "MRT TAMAN CONNAUGHT PINTU B"
+              ]
+            },
+            {
+              "id": "KG27",
+              "name": "Taman Suntex",
+              "code": "KG27",
+              "lat": 3.071578,
+              "long": 101.763552,
+              "aliases": [
+                "Stesen MRT Taman Suntex",
+                "Taman Suntex MRT",
+                "MRT TAMAN SUNTEX PINTU A",
+                "MRT Taman Suntex"
+              ]
+            },
+            {
+              "id": "KG28",
+              "name": "Sri Raya",
+              "code": "KG28",
+              "lat": 3.062273,
+              "long": 101.772899,
+              "aliases": [
+                "Sri Raya MRT",
+                "Stesen MRT Sri Raya",
+                "MRT SRI RAYA PINTU A",
+                "MRT Sri Raya"
+              ]
+            },
+            {
+              "id": "KG29",
+              "name": "Bandar Tun Hussein Onn",
+              "code": "KG29",
+              "lat": 3.048223,
+              "long": 101.775109,
+              "aliases": [
+                "Bandar Tun Hussein Onn MRT",
+                "Stesen MRT Bandar Tun Hussein Onn",
+                "MRT BANDAR TUN HUSSEIN ONN PINTU B",
+                "MRT Bandar Tun Hussein Onn"
+              ]
+            },
+            {
+              "id": "KG30",
+              "name": "Batu 11 Cheras",
+              "code": "KG30",
+              "lat": 3.041339,
+              "long": 101.773383,
+              "aliases": [
+                "Batu 11 Cheras MRT",
+                "Stesen MRT Batu 11 Cheras"
+              ]
+            },
+            {
+              "id": "KG31",
+              "name": "Bukit Dukung",
+              "code": "KG31",
+              "lat": 3.026413,
+              "long": 101.771072,
+              "aliases": [
+                "Bukit Dukung MRT",
+                "Stesen MRT Bukit Dukung",
+                "MRT BUKIT DUKUNG PINTU A",
+                "MRT Bukit Dukung"
+              ]
+            },
+            {
+              "id": "KG33",
+              "name": "Sungai Jernih",
+              "code": "KG33",
+              "lat": 3.000948,
+              "long": 101.783857,
+              "aliases": [
+                "Stesen MRT Sungai Jernih",
+                "Sungai Jernih MRT"
+              ]
+            },
+            {
+              "id": "KG34",
+              "name": "Stadium Kajang",
+              "code": "KG34",
+              "lat": 2.994514,
+              "long": 101.786338,
+              "aliases": [
+                "Stadium Kajang MRT",
+                "Stesen MRT Stadium Kajang",
+                "MRT STADIUM KAJANG PINTU A",
+                "MRT Stadium Kajang"
+              ]
+            },
+            {
+              "id": "KG35",
+              "name": "Kajang",
+              "code": "KG35",
+              "lat": 2.982778,
+              "long": 101.790278,
+              "aliases": [
+                "Kajang Interchange",
+                "Kajang Station",
+                "MRT KAJANG PINTU A",
+                "MRT Kajang"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "1",
+          "headsign": "From Kajang to Kwasa Damansara",
+          "stations": [
+            {
+              "id": "KG35",
+              "name": "Kajang",
+              "code": "KG35",
+              "lat": 2.982778,
+              "long": 101.790278,
+              "aliases": [
+                "Kajang Interchange",
+                "Kajang Station",
+                "MRT KAJANG PINTU A",
+                "MRT Kajang"
+              ]
+            },
+            {
+              "id": "KG34",
+              "name": "Stadium Kajang",
+              "code": "KG34",
+              "lat": 2.994514,
+              "long": 101.786338,
+              "aliases": [
+                "Stadium Kajang MRT",
+                "Stesen MRT Stadium Kajang",
+                "MRT STADIUM KAJANG PINTU A",
+                "MRT Stadium Kajang"
+              ]
+            },
+            {
+              "id": "KG33",
+              "name": "Sungai Jernih",
+              "code": "KG33",
+              "lat": 3.000948,
+              "long": 101.783857,
+              "aliases": [
+                "Stesen MRT Sungai Jernih",
+                "Sungai Jernih MRT"
+              ]
+            },
+            {
+              "id": "KG31",
+              "name": "Bukit Dukung",
+              "code": "KG31",
+              "lat": 3.026413,
+              "long": 101.771072,
+              "aliases": [
+                "Bukit Dukung MRT",
+                "Stesen MRT Bukit Dukung",
+                "MRT BUKIT DUKUNG PINTU A",
+                "MRT Bukit Dukung"
+              ]
+            },
+            {
+              "id": "KG30",
+              "name": "Batu 11 Cheras",
+              "code": "KG30",
+              "lat": 3.041339,
+              "long": 101.773383,
+              "aliases": [
+                "Batu 11 Cheras MRT",
+                "Stesen MRT Batu 11 Cheras"
+              ]
+            },
+            {
+              "id": "KG29",
+              "name": "Bandar Tun Hussein Onn",
+              "code": "KG29",
+              "lat": 3.048223,
+              "long": 101.775109,
+              "aliases": [
+                "Bandar Tun Hussein Onn MRT",
+                "Stesen MRT Bandar Tun Hussein Onn",
+                "MRT BANDAR TUN HUSSEIN ONN PINTU B",
+                "MRT Bandar Tun Hussein Onn"
+              ]
+            },
+            {
+              "id": "KG28",
+              "name": "Sri Raya",
+              "code": "KG28",
+              "lat": 3.062273,
+              "long": 101.772899,
+              "aliases": [
+                "Sri Raya MRT",
+                "Stesen MRT Sri Raya",
+                "MRT SRI RAYA PINTU A",
+                "MRT Sri Raya"
+              ]
+            },
+            {
+              "id": "KG27",
+              "name": "Taman Suntex",
+              "code": "KG27",
+              "lat": 3.071578,
+              "long": 101.763552,
+              "aliases": [
+                "Stesen MRT Taman Suntex",
+                "Taman Suntex MRT",
+                "MRT TAMAN SUNTEX PINTU A",
+                "MRT Taman Suntex"
+              ]
+            },
+            {
+              "id": "KG26",
+              "name": "Taman Connaught",
+              "code": "KG26",
+              "lat": 3.079172,
+              "long": 101.74522,
+              "aliases": [
+                "Stesen MRT Taman Connaught",
+                "Taman Connaught MRT",
+                "MRT TAMAN CONNAUGHT PINTU C",
+                "MRT Taman Connaught",
+                "MRT TAMAN CONNAUGHT PINTU A",
+                "MRT TAMAN CONNAUGHT PINTU B"
+              ]
+            },
+            {
+              "id": "KG25",
+              "name": "Taman Mutiara",
+              "code": "KG25",
+              "lat": 3.090989,
+              "long": 101.740453,
+              "aliases": [
+                "Stesen MRT Taman Mutiara",
+                "Taman Mutiara MRT",
+                "MRT TAMAN MUTIARA PINTU B",
+                "MRT Taman Mutiara"
+              ]
+            },
+            {
+              "id": "KG24",
+              "name": "Taman Midah",
+              "code": "KG24",
+              "lat": 3.104505,
+              "long": 101.732186,
+              "aliases": [
+                "Stesen MRT Taman Midah",
+                "Taman Midah MRT",
+                "MRT TAMAN MIDAH PINTU A",
+                "MRT Taman Midah",
+                "MRT TAMAN MIDAH PINTU B"
+              ]
+            },
+            {
+              "id": "KG23",
+              "name": "Taman Pertama",
+              "code": "KG23",
+              "lat": 3.112547,
+              "long": 101.729371,
+              "aliases": [
+                "Stesen MRT Taman Pertama",
+                "Taman Pertama MRT"
+              ]
+            },
+            {
+              "id": "KG22",
+              "name": "Maluri",
+              "code": "KG22",
+              "lat": 3.123623,
+              "long": 101.727809,
+              "aliases": [
+                "Maluri MRT",
+                "Stesen MRT Maluri",
+                "MRT MALURI PINTU B",
+                "MRT Maluri",
+                "MRT MALURI PINTU D"
+              ]
+            },
+            {
+              "id": "KG21",
+              "name": "Cochrane",
+              "code": "KG21",
+              "lat": 3.132829,
+              "long": 101.722962,
+              "aliases": [
+                "Cochrane MRT",
+                "Stesen MRT Cochrane",
+                "MRT COCHRANE PINTU A",
+                "MRT Cochrane"
+              ]
+            },
+            {
+              "id": "KG20",
+              "name": "Tun Razak Exchange",
+              "code": "KG20",
+              "lat": 3.142403,
+              "long": 101.720156,
+              "aliases": [
+                "TRX / Tun Razak Exchange Interchange",
+                "TRX",
+                "Tun Razak Exchange Station",
+                "MRT TUN RAZAK EXCHANGE PINTU B",
+                "MRT Tun Razak Exchange"
+              ]
+            },
+            {
+              "id": "KG18A",
+              "name": "Bukit Bintang",
+              "code": "KG18A",
+              "lat": 3.146503,
+              "long": 101.710947,
+              "aliases": [
+                "Bukit Bintang MRT",
+                "Stesen MRT Bukit Bintang"
+              ]
+            },
+            {
+              "id": "KG17",
+              "name": "Merdeka",
+              "code": "KG17",
+              "lat": 3.141969,
+              "long": 101.70205,
+              "aliases": [
+                "Merdeka MRT",
+                "Stesen MRT Merdeka"
+              ]
+            },
+            {
+              "id": "KG16",
+              "name": "Pasar Seni",
+              "code": "KG16",
+              "lat": 3.142293265,
+              "long": 101.6955642,
+              "aliases": [
+                "Pasar Seni Interchange",
+                "Pasar Seni Station"
+              ]
+            },
+            {
+              "id": "KG15",
+              "name": "Muzium Negara",
+              "code": "KG15",
+              "lat": 3.137317,
+              "long": 101.687336,
+              "aliases": [
+                "Muzium Negara MRT",
+                "Stesen MRT Muzium Negara"
+              ]
+            },
+            {
+              "id": "KG14",
+              "name": "Semantan",
+              "code": "KG14",
+              "lat": 3.150977,
+              "long": 101.665497,
+              "aliases": [
+                "Semantan MRT",
+                "Stesen MRT Semantan",
+                "MRT SEMANTAN PINTU A",
+                "MRT Semantan"
+              ]
+            },
+            {
+              "id": "KG13",
+              "name": "Pusat Bandar Damansara",
+              "code": "KG13",
+              "lat": 3.143444,
+              "long": 101.662857,
+              "aliases": [
+                "Pusat Bandar Damansara MRT",
+                "Stesen MRT Pusat Bandar Damansara",
+                "MRT PUSAT BANDAR DAMANSARA PINTU A",
+                "MRT Pusat Bandar Damansara"
+              ]
+            },
+            {
+              "id": "KG12",
+              "name": "Phileo Damansara",
+              "code": "KG12",
+              "lat": 3.129864,
+              "long": 101.642471,
+              "aliases": [
+                "Phileo Damansara MRT",
+                "Stesen MRT Phileo Damansara",
+                "MRT PHILEO DAMANSARA PINTU A",
+                "MRT Phileo Damansara"
+              ]
+            },
+            {
+              "id": "KG10",
+              "name": "Taman Tun Dr Ismail",
+              "code": "KG10",
+              "lat": 3.13613,
+              "long": 101.630539,
+              "aliases": [
+                "Stesen MRT Taman Tun Dr Ismail",
+                "Taman Tun Dr Ismail MRT"
+              ]
+            },
+            {
+              "id": "KG09",
+              "name": "Bandar Utama",
+              "code": "KG09",
+              "lat": 3.14671,
+              "long": 101.618599,
+              "aliases": [
+                "Bandar Utama Interchange",
+                "Bandar Utama Station",
+                "Stesen Bandar Utama"
+              ]
+            },
+            {
+              "id": "KG08",
+              "name": "Mutiara Damansara",
+              "code": "KG08",
+              "lat": 3.155301,
+              "long": 101.609077,
+              "aliases": [
+                "Mutiara Damansara MRT",
+                "Stesen MRT Mutiara Damansara",
+                "MRT MUTIARA DAMANSARA PINTU B",
+                "MRT Mutiara Damansara",
+                "MRT MUTIARA DAMANSARA PINTU C"
+              ]
+            },
+            {
+              "id": "KG07",
+              "name": "Surian",
+              "code": "KG07",
+              "lat": 3.14948,
+              "long": 101.593925,
+              "aliases": [
+                "Stesen MRT Surian",
+                "Surian MRT",
+                "MRT SURIAN PINTU B",
+                "MRT Surian",
+                "MRT SURIAN PINTU A"
+              ]
+            },
+            {
+              "id": "KG06",
+              "name": "Kota Damansara",
+              "code": "KG06",
+              "lat": 3.150134,
+              "long": 101.57869,
+              "aliases": [
+                "Kota Damansara MRT",
+                "Stesen MRT Kota Damansara",
+                "MRT KOTA DAMANSARA PINTU A",
+                "MRT Kota Damansara"
+              ]
+            },
+            {
+              "id": "KG05",
+              "name": "Kwasa Sentral",
+              "code": "KG05",
+              "lat": 3.170112,
+              "long": 101.564651,
+              "aliases": [
+                "Kwasa Sentral MRT",
+                "Stesen MRT Kwasa Sentral",
+                "MRT KWASA SENTRAL PINTU A",
+                "MRT Kwasa Sentral"
+              ]
+            },
+            {
+              "id": "KG04",
+              "name": "Kwasa Damansara",
+              "code": "KG04",
+              "lat": 3.176146,
+              "long": 101.572052,
+              "aliases": [
+                "Kwasa Damansara MRT",
+                "Stesen MRT Kwasa Damansara"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rapid-kl-py",
+      "line_code": "PY",
+      "name": "MRT Putrajaya Line",
+      "operator_id": "rapid-kl",
+      "mode": "MRT",
+      "color": "#FFCD00",
+      "source_route_id": "PYL",
+      "source_url": "https://api.data.gov.my/gtfs-static/prasarana?category=rapid-rail-kl",
+      "directions": [
+        {
+          "id": "0",
+          "headsign": "From Kwasa Damansara to Putrajaya",
+          "stations": [
+            {
+              "id": "PY01",
+              "name": "Kwasa Damansara",
+              "code": "PY01",
+              "lat": 3.1763324,
+              "long": 101.5721456,
+              "aliases": [
+                "Kwasa Damansara MRT",
+                "Stesen MRT Kwasa Damansara"
+              ]
+            },
+            {
+              "id": "PY03",
+              "name": "Kampung Selamat",
+              "code": "PY03",
+              "lat": 3.197266,
+              "long": 101.578499,
+              "aliases": [
+                "Kampung Selamat MRT",
+                "Stesen MRT Kampung Selamat"
+              ]
+            },
+            {
+              "id": "PY04",
+              "name": "Sungai Buloh",
+              "code": "PY04",
+              "lat": 3.206429,
+              "long": 101.581779,
+              "aliases": [
+                "Stesen MRT Sungai Buloh",
+                "Sungai Buloh MRT",
+                "MRT SUNGAI BULOH"
+              ]
+            },
+            {
+              "id": "PY05",
+              "name": "Damansara Damai",
+              "code": "PY05",
+              "lat": 3.199892,
+              "long": 101.592623,
+              "aliases": [
+                "Damansara Damai MRT",
+                "Stesen MRT Damansara Damai",
+                "MRT DAMANSARA DAMAI PINTU B",
+                "MRT Damansara Damai"
+              ]
+            },
+            {
+              "id": "PY06",
+              "name": "Sri Damansara Barat",
+              "code": "PY06",
+              "lat": 3.198197,
+              "long": 101.608302,
+              "aliases": [
+                "Sri Damansara Barat MRT",
+                "Stesen MRT Sri Damansara Barat",
+                "MRT SRI DAMANSARA BARAT PINTU A",
+                "MRT Sri Damansara Barat"
+              ]
+            },
+            {
+              "id": "PY07",
+              "name": "Sri Damansara Sentral",
+              "code": "PY07",
+              "lat": 3.198815,
+              "long": 101.621396,
+              "aliases": [
+                "Sri Damansara Sentral MRT",
+                "Stesen MRT Sri Damansara Sentral",
+                "MRT SRI DAMANSARA SENTRAL PINTU A",
+                "MRT Sri Damansara Sentral"
+              ]
+            },
+            {
+              "id": "PY08",
+              "name": "Sri Damansara Timur",
+              "code": "PY08",
+              "lat": 3.207832,
+              "long": 101.628716,
+              "aliases": [
+                "Sri Damansara Timur MRT",
+                "Stesen MRT Sri Damansara Timur",
+                "MRT SRI DAMANSARA TIMUR"
+              ]
+            },
+            {
+              "id": "PY09",
+              "name": "Metro Prima",
+              "code": "PY09",
+              "lat": 3.214438,
+              "long": 101.639402,
+              "aliases": [
+                "Metro Prima MRT",
+                "Stesen MRT Metro Prima",
+                "MRT METRO PRIMA PINTU A",
+                "MRT Metro Prima"
+              ]
+            },
+            {
+              "id": "PY10",
+              "name": "Kepong Baru",
+              "code": "PY10",
+              "lat": 3.211663,
+              "long": 101.648193,
+              "aliases": [
+                "Kepong Baru MRT",
+                "Stesen MRT Kepong Baru",
+                "MRT KEPONG BARU PINTU B",
+                "MRT Kepong Baru"
+              ]
+            },
+            {
+              "id": "PY11",
+              "name": "Jinjang",
+              "code": "PY11",
+              "lat": 3.209544,
+              "long": 101.655829,
+              "aliases": [
+                "Jinjang MRT",
+                "Stesen MRT Jinjang",
+                "MRT JINJANG PINTU B",
+                "MRT Jinjang"
+              ]
+            },
+            {
+              "id": "PY12",
+              "name": "Sri Delima",
+              "code": "PY12",
+              "lat": 3.207108,
+              "long": 101.665749,
+              "aliases": [
+                "Sri Delima MRT",
+                "Stesen MRT Sri Delima",
+                "MRT SRI DELIMA PINTU C",
+                "MRT Sri Delima"
+              ]
+            },
+            {
+              "id": "PY13",
+              "name": "Kampung Batu",
+              "code": "PY13",
+              "lat": 3.205521,
+              "long": 101.675473,
+              "aliases": [
+                "Kampung Batu MRT",
+                "Stesen MRT Kampung Batu"
+              ]
+            },
+            {
+              "id": "PY14",
+              "name": "Kentomen",
+              "code": "PY14",
+              "lat": 3.19563,
+              "long": 101.6797,
+              "aliases": [
+                "Kentomen MRT",
+                "Stesen MRT Kentomen"
+              ]
+            },
+            {
+              "id": "PY15",
+              "name": "Jalan Ipoh",
+              "code": "PY15",
+              "lat": 3.189319,
+              "long": 101.681145,
+              "aliases": [
+                "Jalan Ipoh MRT",
+                "Stesen MRT Jalan Ipoh"
+              ]
+            },
+            {
+              "id": "PY16",
+              "name": "Sentul Barat",
+              "code": "PY16",
+              "lat": 3.179369,
+              "long": 101.684742,
+              "aliases": [
+                "Sentul Barat MRT",
+                "Stesen MRT Sentul Barat",
+                "MRT SENTUL BARAT PINTU C",
+                "MRT Sentul Barat",
+                "MRT SENTUL BARAT PINTU B"
+              ]
+            },
+            {
+              "id": "PY17",
+              "name": "Titiwangsa",
+              "code": "PY17",
+              "lat": 3.17408,
+              "long": 101.69581,
+              "aliases": [
+                "Stesen MRT Titiwangsa",
+                "Titiwangsa MRT"
+              ]
+            },
+            {
+              "id": "PY18",
+              "name": "Hospital Kuala Lumpur",
+              "code": "PY18",
+              "lat": 3.17405,
+              "long": 101.70239,
+              "aliases": [
+                "Hospital Kuala Lumpur MRT",
+                "Stesen MRT Hospital Kuala Lumpur"
+              ]
+            },
+            {
+              "id": "PY19",
+              "name": "Raja Uda",
+              "code": "PY19",
+              "lat": 3.16794,
+              "long": 101.71017,
+              "aliases": [
+                "Raja Uda MRT",
+                "Stesen MRT Raja Uda"
+              ]
+            },
+            {
+              "id": "PY20",
+              "name": "Ampang Park",
+              "code": "PY20",
+              "lat": 3.16225,
+              "long": 101.71781,
+              "aliases": [
+                "Ampang Park MRT",
+                "Stesen MRT Ampang Park"
+              ]
+            },
+            {
+              "id": "PY21",
+              "name": "Persiaran KLCC",
+              "code": "PY21",
+              "lat": 3.15712,
+              "long": 101.71834,
+              "aliases": [
+                "Persiaran KLCC MRT",
+                "Stesen MRT Persiaran KLCC"
+              ]
+            },
+            {
+              "id": "PY22",
+              "name": "Conlay",
+              "code": "PY22",
+              "lat": 3.15145,
+              "long": 101.71801,
+              "aliases": [
+                "Conlay MRT",
+                "Stesen MRT Conlay"
+              ]
+            },
+            {
+              "id": "PY23",
+              "name": "Tun Razak Exchange",
+              "code": "PY23",
+              "lat": 3.14289,
+              "long": 101.72034,
+              "aliases": [
+                "TRX / Tun Razak Exchange Interchange",
+                "TRX",
+                "Tun Razak Exchange Station",
+                "MRT TUN RAZAK EXCHANGE PINTU B",
+                "MRT Tun Razak Exchange"
+              ]
+            },
+            {
+              "id": "PY24",
+              "name": "Chan Sow Lin",
+              "code": "PY24",
+              "lat": 3.12839,
+              "long": 101.71663,
+              "aliases": [
+                "Chan Sow Lin MRT",
+                "Stesen MRT Chan Sow Lin",
+                "MRT CHAN SOW LIN PINTU A",
+                "MRT Chan Sow Lin",
+                "LRT CHAN SOW LIN"
+              ]
+            },
+            {
+              "id": "PY27",
+              "name": "Kuchai",
+              "code": "PY27",
+              "lat": 3.089546,
+              "long": 101.694124,
+              "aliases": [
+                "Kuchai MRT",
+                "Stesen MRT Kuchai",
+                "MRT KUCHAI"
+              ]
+            },
+            {
+              "id": "PY28",
+              "name": "Taman Naga Emas",
+              "code": "PY28",
+              "lat": 3.077688,
+              "long": 101.699867,
+              "aliases": [
+                "Stesen MRT Taman Naga Emas",
+                "Taman Naga Emas MRT",
+                "MRT TAMAN NAGA EMAS"
+              ]
+            },
+            {
+              "id": "PY29",
+              "name": "Sungai Besi",
+              "code": "PY29",
+              "lat": 3.063737,
+              "long": 101.7084,
+              "aliases": [
+                "Stesen MRT Sungai Besi",
+                "Sungai Besi MRT",
+                "MRT SUNGAI BESI PINTU A",
+                "MRT Sungai Besi"
+              ]
+            },
+            {
+              "id": "PY31",
+              "name": "Serdang Raya Utara",
+              "code": "PY31",
+              "lat": 3.041674,
+              "long": 101.704928,
+              "aliases": [
+                "Serdang Raya Utara MRT",
+                "Stesen MRT Serdang Raya Utara",
+                "MRT SERDANG RAYA UTARA PINTU A",
+                "MRT Serdang Raya Utara"
+              ]
+            },
+            {
+              "id": "PY32",
+              "name": "Serdang Raya Selatan",
+              "code": "PY32",
+              "lat": 3.028463,
+              "long": 101.707514,
+              "aliases": [
+                "Serdang Raya Selatan MRT",
+                "Stesen MRT Serdang Raya Selatan"
+              ]
+            },
+            {
+              "id": "PY33",
+              "name": "Serdang Jaya",
+              "code": "PY33",
+              "lat": 3.0216,
+              "long": 101.709,
+              "aliases": [
+                "Serdang Jaya MRT",
+                "Stesen MRT Serdang Jaya",
+                "MRT SERDANG JAYA PINTU A",
+                "MRT Serdang Jaya"
+              ]
+            },
+            {
+              "id": "PY34",
+              "name": "UPM",
+              "code": "PY34",
+              "lat": 3.008489,
+              "long": 101.705396,
+              "aliases": [
+                "Stesen MRT Upm",
+                "Upm MRT",
+                "MRT UPM PINTU A",
+                "MRT Upm"
+              ]
+            },
+            {
+              "id": "PY36",
+              "name": "Taman Equine",
+              "code": "PY36",
+              "lat": 2.98942,
+              "long": 101.67244,
+              "aliases": [
+                "Stesen MRT Taman Equine",
+                "Taman Equine MRT",
+                "MRT TAMAN EQUINE  PINTU B",
+                "MRT Taman Equine"
+              ]
+            },
+            {
+              "id": "PY37",
+              "name": "Putra Permai",
+              "code": "PY37",
+              "lat": 2.98339,
+              "long": 101.66099,
+              "aliases": [
+                "Putra Permai MRT",
+                "Stesen MRT Putra Permai",
+                "MRT PUTRA PERMAI PINTU B",
+                "MRT Putra Permai",
+                "MRT PUTRA PERMAI PINTU A"
+              ]
+            },
+            {
+              "id": "PY38",
+              "name": "16 Sierra",
+              "code": "PY38",
+              "lat": 2.964974,
+              "long": 101.654812,
+              "aliases": [
+                "16 Sierra MRT",
+                "Stesen MRT 16 Sierra"
+              ]
+            },
+            {
+              "id": "PY39",
+              "name": "Cyberjaya Utara",
+              "code": "PY39",
+              "lat": 2.95,
+              "long": 101.6573,
+              "aliases": [
+                "Cyberjaya Utara MRT",
+                "Stesen MRT Cyberjaya Utara",
+                "MRT CYBERJAYA UTARA"
+              ]
+            },
+            {
+              "id": "PY40",
+              "name": "Cyberjaya City Centre",
+              "code": "PY40",
+              "lat": 2.9384,
+              "long": 101.6659,
+              "aliases": [
+                "Cyberjaya City Centre MRT",
+                "Stesen MRT Cyberjaya City Centre",
+                "MRT CYBERJAYA CITY CENTRE"
+              ]
+            },
+            {
+              "id": "PY41",
+              "name": "Putrajaya Sentral",
+              "code": "PY41",
+              "lat": 2.9313,
+              "long": 101.6715,
+              "aliases": [
+                "Putrajaya Sentral MRT",
+                "Stesen MRT Putrajaya Sentral"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "1",
+          "headsign": "From Putrajaya to Kwasa Damansara",
+          "stations": [
+            {
+              "id": "PY41",
+              "name": "Putrajaya Sentral",
+              "code": "PY41",
+              "lat": 2.9313,
+              "long": 101.6715,
+              "aliases": [
+                "Putrajaya Sentral MRT",
+                "Stesen MRT Putrajaya Sentral"
+              ]
+            },
+            {
+              "id": "PY40",
+              "name": "Cyberjaya City Centre",
+              "code": "PY40",
+              "lat": 2.9384,
+              "long": 101.6659,
+              "aliases": [
+                "Cyberjaya City Centre MRT",
+                "Stesen MRT Cyberjaya City Centre",
+                "MRT CYBERJAYA CITY CENTRE"
+              ]
+            },
+            {
+              "id": "PY39",
+              "name": "Cyberjaya Utara",
+              "code": "PY39",
+              "lat": 2.95,
+              "long": 101.6573,
+              "aliases": [
+                "Cyberjaya Utara MRT",
+                "Stesen MRT Cyberjaya Utara",
+                "MRT CYBERJAYA UTARA"
+              ]
+            },
+            {
+              "id": "PY38",
+              "name": "16 Sierra",
+              "code": "PY38",
+              "lat": 2.964974,
+              "long": 101.654812,
+              "aliases": [
+                "16 Sierra MRT",
+                "Stesen MRT 16 Sierra"
+              ]
+            },
+            {
+              "id": "PY37",
+              "name": "Putra Permai",
+              "code": "PY37",
+              "lat": 2.98339,
+              "long": 101.66099,
+              "aliases": [
+                "Putra Permai MRT",
+                "Stesen MRT Putra Permai",
+                "MRT PUTRA PERMAI PINTU B",
+                "MRT Putra Permai",
+                "MRT PUTRA PERMAI PINTU A"
+              ]
+            },
+            {
+              "id": "PY36",
+              "name": "Taman Equine",
+              "code": "PY36",
+              "lat": 2.98942,
+              "long": 101.67244,
+              "aliases": [
+                "Stesen MRT Taman Equine",
+                "Taman Equine MRT",
+                "MRT TAMAN EQUINE  PINTU B",
+                "MRT Taman Equine"
+              ]
+            },
+            {
+              "id": "PY34",
+              "name": "UPM",
+              "code": "PY34",
+              "lat": 3.008489,
+              "long": 101.705396,
+              "aliases": [
+                "Stesen MRT Upm",
+                "Upm MRT",
+                "MRT UPM PINTU A",
+                "MRT Upm"
+              ]
+            },
+            {
+              "id": "PY33",
+              "name": "Serdang Jaya",
+              "code": "PY33",
+              "lat": 3.0216,
+              "long": 101.709,
+              "aliases": [
+                "Serdang Jaya MRT",
+                "Stesen MRT Serdang Jaya",
+                "MRT SERDANG JAYA PINTU A",
+                "MRT Serdang Jaya"
+              ]
+            },
+            {
+              "id": "PY32",
+              "name": "Serdang Raya Selatan",
+              "code": "PY32",
+              "lat": 3.028463,
+              "long": 101.707514,
+              "aliases": [
+                "Serdang Raya Selatan MRT",
+                "Stesen MRT Serdang Raya Selatan"
+              ]
+            },
+            {
+              "id": "PY31",
+              "name": "Serdang Raya Utara",
+              "code": "PY31",
+              "lat": 3.041674,
+              "long": 101.704928,
+              "aliases": [
+                "Serdang Raya Utara MRT",
+                "Stesen MRT Serdang Raya Utara",
+                "MRT SERDANG RAYA UTARA PINTU A",
+                "MRT Serdang Raya Utara"
+              ]
+            },
+            {
+              "id": "PY29",
+              "name": "Sungai Besi",
+              "code": "PY29",
+              "lat": 3.063737,
+              "long": 101.7084,
+              "aliases": [
+                "Stesen MRT Sungai Besi",
+                "Sungai Besi MRT",
+                "MRT SUNGAI BESI PINTU A",
+                "MRT Sungai Besi"
+              ]
+            },
+            {
+              "id": "PY28",
+              "name": "Taman Naga Emas",
+              "code": "PY28",
+              "lat": 3.077688,
+              "long": 101.699867,
+              "aliases": [
+                "Stesen MRT Taman Naga Emas",
+                "Taman Naga Emas MRT",
+                "MRT TAMAN NAGA EMAS"
+              ]
+            },
+            {
+              "id": "PY27",
+              "name": "Kuchai",
+              "code": "PY27",
+              "lat": 3.089546,
+              "long": 101.694124,
+              "aliases": [
+                "Kuchai MRT",
+                "Stesen MRT Kuchai",
+                "MRT KUCHAI"
+              ]
+            },
+            {
+              "id": "PY24",
+              "name": "Chan Sow Lin",
+              "code": "PY24",
+              "lat": 3.12839,
+              "long": 101.71663,
+              "aliases": [
+                "Chan Sow Lin MRT",
+                "Stesen MRT Chan Sow Lin",
+                "MRT CHAN SOW LIN PINTU A",
+                "MRT Chan Sow Lin",
+                "LRT CHAN SOW LIN"
+              ]
+            },
+            {
+              "id": "PY23",
+              "name": "Tun Razak Exchange",
+              "code": "PY23",
+              "lat": 3.14289,
+              "long": 101.72034,
+              "aliases": [
+                "TRX / Tun Razak Exchange Interchange",
+                "TRX",
+                "Tun Razak Exchange Station",
+                "MRT TUN RAZAK EXCHANGE PINTU B",
+                "MRT Tun Razak Exchange"
+              ]
+            },
+            {
+              "id": "PY22",
+              "name": "Conlay",
+              "code": "PY22",
+              "lat": 3.15145,
+              "long": 101.71801,
+              "aliases": [
+                "Conlay MRT",
+                "Stesen MRT Conlay"
+              ]
+            },
+            {
+              "id": "PY21",
+              "name": "Persiaran KLCC",
+              "code": "PY21",
+              "lat": 3.15712,
+              "long": 101.71834,
+              "aliases": [
+                "Persiaran KLCC MRT",
+                "Stesen MRT Persiaran KLCC"
+              ]
+            },
+            {
+              "id": "PY20",
+              "name": "Ampang Park",
+              "code": "PY20",
+              "lat": 3.16225,
+              "long": 101.71781,
+              "aliases": [
+                "Ampang Park MRT",
+                "Stesen MRT Ampang Park"
+              ]
+            },
+            {
+              "id": "PY19",
+              "name": "Raja Uda",
+              "code": "PY19",
+              "lat": 3.16794,
+              "long": 101.71017,
+              "aliases": [
+                "Raja Uda MRT",
+                "Stesen MRT Raja Uda"
+              ]
+            },
+            {
+              "id": "PY18",
+              "name": "Hospital Kuala Lumpur",
+              "code": "PY18",
+              "lat": 3.17405,
+              "long": 101.70239,
+              "aliases": [
+                "Hospital Kuala Lumpur MRT",
+                "Stesen MRT Hospital Kuala Lumpur"
+              ]
+            },
+            {
+              "id": "PY17",
+              "name": "Titiwangsa",
+              "code": "PY17",
+              "lat": 3.17408,
+              "long": 101.69581,
+              "aliases": [
+                "Stesen MRT Titiwangsa",
+                "Titiwangsa MRT"
+              ]
+            },
+            {
+              "id": "PY16",
+              "name": "Sentul Barat",
+              "code": "PY16",
+              "lat": 3.179369,
+              "long": 101.684742,
+              "aliases": [
+                "Sentul Barat MRT",
+                "Stesen MRT Sentul Barat",
+                "MRT SENTUL BARAT PINTU C",
+                "MRT Sentul Barat",
+                "MRT SENTUL BARAT PINTU B"
+              ]
+            },
+            {
+              "id": "PY15",
+              "name": "Jalan Ipoh",
+              "code": "PY15",
+              "lat": 3.189319,
+              "long": 101.681145,
+              "aliases": [
+                "Jalan Ipoh MRT",
+                "Stesen MRT Jalan Ipoh"
+              ]
+            },
+            {
+              "id": "PY14",
+              "name": "Kentomen",
+              "code": "PY14",
+              "lat": 3.19563,
+              "long": 101.6797,
+              "aliases": [
+                "Kentomen MRT",
+                "Stesen MRT Kentomen"
+              ]
+            },
+            {
+              "id": "PY13",
+              "name": "Kampung Batu",
+              "code": "PY13",
+              "lat": 3.205521,
+              "long": 101.675473,
+              "aliases": [
+                "Kampung Batu MRT",
+                "Stesen MRT Kampung Batu"
+              ]
+            },
+            {
+              "id": "PY12",
+              "name": "Sri Delima",
+              "code": "PY12",
+              "lat": 3.207108,
+              "long": 101.665749,
+              "aliases": [
+                "Sri Delima MRT",
+                "Stesen MRT Sri Delima",
+                "MRT SRI DELIMA PINTU C",
+                "MRT Sri Delima"
+              ]
+            },
+            {
+              "id": "PY11",
+              "name": "Jinjang",
+              "code": "PY11",
+              "lat": 3.209544,
+              "long": 101.655829,
+              "aliases": [
+                "Jinjang MRT",
+                "Stesen MRT Jinjang",
+                "MRT JINJANG PINTU B",
+                "MRT Jinjang"
+              ]
+            },
+            {
+              "id": "PY10",
+              "name": "Kepong Baru",
+              "code": "PY10",
+              "lat": 3.211663,
+              "long": 101.648193,
+              "aliases": [
+                "Kepong Baru MRT",
+                "Stesen MRT Kepong Baru",
+                "MRT KEPONG BARU PINTU B",
+                "MRT Kepong Baru"
+              ]
+            },
+            {
+              "id": "PY09",
+              "name": "Metro Prima",
+              "code": "PY09",
+              "lat": 3.214438,
+              "long": 101.639402,
+              "aliases": [
+                "Metro Prima MRT",
+                "Stesen MRT Metro Prima",
+                "MRT METRO PRIMA PINTU A",
+                "MRT Metro Prima"
+              ]
+            },
+            {
+              "id": "PY08",
+              "name": "Sri Damansara Timur",
+              "code": "PY08",
+              "lat": 3.207832,
+              "long": 101.628716,
+              "aliases": [
+                "Sri Damansara Timur MRT",
+                "Stesen MRT Sri Damansara Timur",
+                "MRT SRI DAMANSARA TIMUR"
+              ]
+            },
+            {
+              "id": "PY07",
+              "name": "Sri Damansara Sentral",
+              "code": "PY07",
+              "lat": 3.198815,
+              "long": 101.621396,
+              "aliases": [
+                "Sri Damansara Sentral MRT",
+                "Stesen MRT Sri Damansara Sentral",
+                "MRT SRI DAMANSARA SENTRAL PINTU A",
+                "MRT Sri Damansara Sentral"
+              ]
+            },
+            {
+              "id": "PY06",
+              "name": "Sri Damansara Barat",
+              "code": "PY06",
+              "lat": 3.198197,
+              "long": 101.608302,
+              "aliases": [
+                "Sri Damansara Barat MRT",
+                "Stesen MRT Sri Damansara Barat",
+                "MRT SRI DAMANSARA BARAT PINTU A",
+                "MRT Sri Damansara Barat"
+              ]
+            },
+            {
+              "id": "PY05",
+              "name": "Damansara Damai",
+              "code": "PY05",
+              "lat": 3.199892,
+              "long": 101.592623,
+              "aliases": [
+                "Damansara Damai MRT",
+                "Stesen MRT Damansara Damai",
+                "MRT DAMANSARA DAMAI PINTU B",
+                "MRT Damansara Damai"
+              ]
+            },
+            {
+              "id": "PY04",
+              "name": "Sungai Buloh",
+              "code": "PY04",
+              "lat": 3.206429,
+              "long": 101.581779,
+              "aliases": [
+                "Stesen MRT Sungai Buloh",
+                "Sungai Buloh MRT",
+                "MRT SUNGAI BULOH"
+              ]
+            },
+            {
+              "id": "PY03",
+              "name": "Kampung Selamat",
+              "code": "PY03",
+              "lat": 3.197266,
+              "long": 101.578499,
+              "aliases": [
+                "Kampung Selamat MRT",
+                "Stesen MRT Kampung Selamat"
+              ]
+            },
+            {
+              "id": "PY01",
+              "name": "Kwasa Damansara",
+              "code": "PY01",
+              "lat": 3.1763324,
+              "long": 101.5721456,
+              "aliases": [
+                "Kwasa Damansara MRT",
+                "Stesen MRT Kwasa Damansara"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rapid-kl-sa",
+      "line_code": "SA",
+      "name": "LRT Shah Alam Line",
+      "operator_id": "rapid-kl",
+      "mode": "LRT",
+      "color": "#FF00FF",
+      "source_route_id": "SA",
+      "source_url": "https://api.data.gov.my/gtfs-static/prasarana?category=rapid-rail-kl",
+      "directions": [
+        {
+          "id": "0",
+          "headsign": "From Bandar Utama to Johan Setia",
+          "stations": [
+            {
+              "id": "SA1",
+              "name": "Bandar Utama",
+              "code": "SA1",
+              "lat": 3.144722,
+              "long": 101.618611,
+              "aliases": [
+                "Bandar Utama Interchange",
+                "Bandar Utama Station",
+                "Stesen Bandar Utama"
+              ]
+            },
+            {
+              "id": "SA2",
+              "name": "Kayu Ara",
+              "code": "SA2",
+              "lat": 3.134722,
+              "long": 101.616667,
+              "aliases": [
+                "Kayu Ara LRT",
+                "Stesen LRT Kayu Ara"
+              ]
+            },
+            {
+              "id": "SA3",
+              "name": "Bandar Utama 11",
+              "code": "SA3",
+              "lat": 3.133333,
+              "long": 101.604444,
+              "aliases": [
+                "Bandar Utama 11 LRT",
+                "Stesen LRT Bandar Utama 11"
+              ]
+            },
+            {
+              "id": "SA5",
+              "name": "Damansara Idaman",
+              "code": "SA5",
+              "lat": 3.122778,
+              "long": 101.594167,
+              "aliases": [
+                "Damansara Idaman LRT",
+                "Stesen LRT Damansara Idaman"
+              ]
+            },
+            {
+              "id": "SA6",
+              "name": "Subang",
+              "code": "SA6",
+              "lat": 3.106111,
+              "long": 101.591111,
+              "aliases": [
+                "Stesen LRT Subang",
+                "Subang LRT"
+              ]
+            },
+            {
+              "id": "SA7",
+              "name": "Glenmarie 2",
+              "code": "SA7",
+              "lat": 3.095278,
+              "long": 101.588611,
+              "aliases": [
+                "Glenmarie 2 LRT",
+                "Stesen LRT Glenmarie 2"
+              ]
+            },
+            {
+              "id": "SA9",
+              "name": "Kerjaya",
+              "code": "SA9",
+              "lat": 3.082222,
+              "long": 101.561944,
+              "aliases": [
+                "Kerjaya LRT",
+                "Stesen LRT Kerjaya"
+              ]
+            },
+            {
+              "id": "SA10",
+              "name": "Stadium Shah Alam",
+              "code": "SA10",
+              "lat": 3.079722,
+              "long": 101.548889,
+              "aliases": [
+                "Stadium Shah Alam LRT",
+                "Stesen LRT Stadium Shah Alam"
+              ]
+            },
+            {
+              "id": "SA12",
+              "name": "Dato' Menteri - SA Sentral",
+              "code": "SA12",
+              "lat": 3.069722,
+              "long": 101.521111,
+              "aliases": [
+                "Dato' Menteri – SA Sentral",
+                "Dato' Menteri – SA Sentral LRT",
+                "Stesen LRT Dato' Menteri – SA Sentral"
+              ]
+            },
+            {
+              "id": "SA14",
+              "name": "UiTM Shah Alam",
+              "code": "SA14",
+              "lat": 3.0625,
+              "long": 101.501111,
+              "aliases": [
+                "Stesen LRT UiTM Shah Alam",
+                "UiTM Shah Alam LRT"
+              ]
+            },
+            {
+              "id": "SA15",
+              "name": "Seksyen 7 Shah Alam",
+              "code": "SA15",
+              "lat": 3.067222,
+              "long": 101.486667,
+              "aliases": [
+                "SEKSYEN 7"
+              ]
+            },
+            {
+              "id": "SA17",
+              "name": "Bandar Baru Klang",
+              "code": "SA17",
+              "lat": 3.0625,
+              "long": 101.465556,
+              "aliases": [
+                "Bandar Baru Klang LRT",
+                "Stesen LRT Bandar Baru Klang"
+              ]
+            },
+            {
+              "id": "SA18",
+              "name": "Pasar Klang",
+              "code": "SA18",
+              "lat": 3.067778,
+              "long": 101.450833,
+              "aliases": [
+                "Pasar Klang LRT",
+                "Stesen LRT Pasar Klang"
+              ]
+            },
+            {
+              "id": "SA19",
+              "name": "Jalan Meru",
+              "code": "SA19",
+              "lat": 3.058889,
+              "long": 101.451944,
+              "aliases": [
+                "Jalan Meru LRT",
+                "Stesen LRT Jalan Meru"
+              ]
+            },
+            {
+              "id": "SA20",
+              "name": "Jambatan Kota",
+              "code": "SA20",
+              "lat": 3.047222,
+              "long": 101.4475,
+              "aliases": [
+                "Jambatan Kota LRT",
+                "Stesen LRT Jambatan Kota"
+              ]
+            },
+            {
+              "id": "SA21",
+              "name": "Taman Selatan",
+              "code": "SA21",
+              "lat": 3.026667,
+              "long": 101.442222,
+              "aliases": [
+                "Stesen LRT Taman Selatan",
+                "Taman Selatan LRT"
+              ]
+            },
+            {
+              "id": "SA22",
+              "name": "Seri Andalas",
+              "code": "SA22",
+              "lat": 3.015833,
+              "long": 101.440556,
+              "aliases": [
+                "Seri Andalas LRT",
+                "Stesen LRT Seri Andalas"
+              ]
+            },
+            {
+              "id": "SA23",
+              "name": "Klang Jaya",
+              "code": "SA23",
+              "lat": 3.005278,
+              "long": 101.441667,
+              "aliases": [
+                "Klang Jaya LRT",
+                "Stesen LRT Klang Jaya"
+              ]
+            },
+            {
+              "id": "SA24",
+              "name": "Bandar Bukit Tinggi",
+              "code": "SA24",
+              "lat": 2.993056,
+              "long": 101.445833,
+              "aliases": [
+                "Bandar Bukit Tinggi LRT",
+                "Stesen LRT Bandar Bukit Tinggi"
+              ]
+            },
+            {
+              "id": "SA26",
+              "name": "Johan Setia",
+              "code": "SA26",
+              "lat": 2.976111,
+              "long": 101.459167,
+              "aliases": [
+                "Johan Setia LRT",
+                "Stesen LRT Johan Setia"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "1",
+          "headsign": "From Johan Setia to Bandar Utama",
+          "stations": [
+            {
+              "id": "SA26",
+              "name": "Johan Setia",
+              "code": "SA26",
+              "lat": 2.976111,
+              "long": 101.459167,
+              "aliases": [
+                "Johan Setia LRT",
+                "Stesen LRT Johan Setia"
+              ]
+            },
+            {
+              "id": "SA24",
+              "name": "Bandar Bukit Tinggi",
+              "code": "SA24",
+              "lat": 2.993056,
+              "long": 101.445833,
+              "aliases": [
+                "Bandar Bukit Tinggi LRT",
+                "Stesen LRT Bandar Bukit Tinggi"
+              ]
+            },
+            {
+              "id": "SA23",
+              "name": "Klang Jaya",
+              "code": "SA23",
+              "lat": 3.005278,
+              "long": 101.441667,
+              "aliases": [
+                "Klang Jaya LRT",
+                "Stesen LRT Klang Jaya"
+              ]
+            },
+            {
+              "id": "SA22",
+              "name": "Seri Andalas",
+              "code": "SA22",
+              "lat": 3.015833,
+              "long": 101.440556,
+              "aliases": [
+                "Seri Andalas LRT",
+                "Stesen LRT Seri Andalas"
+              ]
+            },
+            {
+              "id": "SA21",
+              "name": "Taman Selatan",
+              "code": "SA21",
+              "lat": 3.026667,
+              "long": 101.442222,
+              "aliases": [
+                "Stesen LRT Taman Selatan",
+                "Taman Selatan LRT"
+              ]
+            },
+            {
+              "id": "SA20",
+              "name": "Jambatan Kota",
+              "code": "SA20",
+              "lat": 3.047222,
+              "long": 101.4475,
+              "aliases": [
+                "Jambatan Kota LRT",
+                "Stesen LRT Jambatan Kota"
+              ]
+            },
+            {
+              "id": "SA19",
+              "name": "Jalan Meru",
+              "code": "SA19",
+              "lat": 3.058889,
+              "long": 101.451944,
+              "aliases": [
+                "Jalan Meru LRT",
+                "Stesen LRT Jalan Meru"
+              ]
+            },
+            {
+              "id": "SA18",
+              "name": "Pasar Klang",
+              "code": "SA18",
+              "lat": 3.067778,
+              "long": 101.450833,
+              "aliases": [
+                "Pasar Klang LRT",
+                "Stesen LRT Pasar Klang"
+              ]
+            },
+            {
+              "id": "SA17",
+              "name": "Bandar Baru Klang",
+              "code": "SA17",
+              "lat": 3.0625,
+              "long": 101.465556,
+              "aliases": [
+                "Bandar Baru Klang LRT",
+                "Stesen LRT Bandar Baru Klang"
+              ]
+            },
+            {
+              "id": "SA15",
+              "name": "Seksyen 7 Shah Alam",
+              "code": "SA15",
+              "lat": 3.067222,
+              "long": 101.486667,
+              "aliases": [
+                "SEKSYEN 7"
+              ]
+            },
+            {
+              "id": "SA14",
+              "name": "UiTM Shah Alam",
+              "code": "SA14",
+              "lat": 3.0625,
+              "long": 101.501111,
+              "aliases": [
+                "Stesen LRT UiTM Shah Alam",
+                "UiTM Shah Alam LRT"
+              ]
+            },
+            {
+              "id": "SA12",
+              "name": "Dato' Menteri - SA Sentral",
+              "code": "SA12",
+              "lat": 3.069722,
+              "long": 101.521111,
+              "aliases": [
+                "Dato' Menteri – SA Sentral",
+                "Dato' Menteri – SA Sentral LRT",
+                "Stesen LRT Dato' Menteri – SA Sentral"
+              ]
+            },
+            {
+              "id": "SA10",
+              "name": "Stadium Shah Alam",
+              "code": "SA10",
+              "lat": 3.079722,
+              "long": 101.548889,
+              "aliases": [
+                "Stadium Shah Alam LRT",
+                "Stesen LRT Stadium Shah Alam"
+              ]
+            },
+            {
+              "id": "SA9",
+              "name": "Kerjaya",
+              "code": "SA9",
+              "lat": 3.082222,
+              "long": 101.561944,
+              "aliases": [
+                "Kerjaya LRT",
+                "Stesen LRT Kerjaya"
+              ]
+            },
+            {
+              "id": "SA7",
+              "name": "Glenmarie 2",
+              "code": "SA7",
+              "lat": 3.095278,
+              "long": 101.588611,
+              "aliases": [
+                "Glenmarie 2 LRT",
+                "Stesen LRT Glenmarie 2"
+              ]
+            },
+            {
+              "id": "SA6",
+              "name": "Subang",
+              "code": "SA6",
+              "lat": 3.106111,
+              "long": 101.591111,
+              "aliases": [
+                "Stesen LRT Subang",
+                "Subang LRT"
+              ]
+            },
+            {
+              "id": "SA5",
+              "name": "Damansara Idaman",
+              "code": "SA5",
+              "lat": 3.122778,
+              "long": 101.594167,
+              "aliases": [
+                "Damansara Idaman LRT",
+                "Stesen LRT Damansara Idaman"
+              ]
+            },
+            {
+              "id": "SA3",
+              "name": "Bandar Utama 11",
+              "code": "SA3",
+              "lat": 3.133333,
+              "long": 101.604444,
+              "aliases": [
+                "Bandar Utama 11 LRT",
+                "Stesen LRT Bandar Utama 11"
+              ]
+            },
+            {
+              "id": "SA2",
+              "name": "Kayu Ara",
+              "code": "SA2",
+              "lat": 3.134722,
+              "long": 101.616667,
+              "aliases": [
+                "Kayu Ara LRT",
+                "Stesen LRT Kayu Ara"
+              ]
+            },
+            {
+              "id": "SA1",
+              "name": "Bandar Utama",
+              "code": "SA1",
+              "lat": 3.144722,
+              "long": 101.618611,
+              "aliases": [
+                "Bandar Utama Interchange",
+                "Bandar Utama Station",
+                "Stesen Bandar Utama"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rapid-kl-mr",
+      "line_code": "MR",
+      "name": "KL Monorail Line",
+      "operator_id": "rapid-kl",
+      "mode": "Monorail",
+      "color": "#84bd00",
+      "source_route_id": "MR",
+      "source_url": "https://api.data.gov.my/gtfs-static/prasarana?category=rapid-rail-kl",
+      "directions": [
+        {
+          "id": "0",
+          "headsign": "From KL Sentral to Titiwangsa",
+          "stations": [
+            {
+              "id": "MR1",
+              "name": "KL Sentral",
+              "code": "MR1",
+              "lat": 3.132852,
+              "long": 101.687817,
+              "aliases": [
+                "KL Sentral Monorail",
+                "Monorail KL Sentral"
+              ]
+            },
+            {
+              "id": "MR2",
+              "name": "Tun Sambanthan",
+              "code": "MR2",
+              "lat": 3.13132,
+              "long": 101.69085,
+              "aliases": [
+                "Monorail Tun Sambanthan",
+                "Tun Sambanthan Monorail"
+              ]
+            },
+            {
+              "id": "MR3",
+              "name": "Maharajalela",
+              "code": "MR3",
+              "lat": 3.138743,
+              "long": 101.699268,
+              "aliases": [
+                "Maharajalela Monorail",
+                "Monorail Maharajalela"
+              ]
+            },
+            {
+              "id": "MR4",
+              "name": "Hang Tuah",
+              "code": "MR4",
+              "lat": 3.140511,
+              "long": 101.706029,
+              "aliases": [
+                "Hang Tuah Monorail",
+                "Monorail Hang Tuah"
+              ]
+            },
+            {
+              "id": "MR5",
+              "name": "Imbi",
+              "code": "MR5",
+              "lat": 3.14283,
+              "long": 101.70945,
+              "aliases": [
+                "Imbi Monorail",
+                "Monorail Imbi"
+              ]
+            },
+            {
+              "id": "MR6",
+              "name": "Bukit Bintang",
+              "code": "MR6",
+              "lat": 3.146022,
+              "long": 101.7115,
+              "aliases": [
+                "Bukit Bintang Monorail",
+                "Monorail Bukit Bintang"
+              ]
+            },
+            {
+              "id": "MR7",
+              "name": "Raja Chulan",
+              "code": "MR7",
+              "lat": 3.150878,
+              "long": 101.710432,
+              "aliases": [
+                "Monorail Raja Chulan",
+                "Raja Chulan Monorail"
+              ]
+            },
+            {
+              "id": "MR8",
+              "name": "Bukit Nanas",
+              "code": "MR8",
+              "lat": 3.156214,
+              "long": 101.704809,
+              "aliases": [
+                "Bukit Nanas Monorail",
+                "Monorail Bukit Nanas"
+              ]
+            },
+            {
+              "id": "MR9",
+              "name": "Medan Tuanku",
+              "code": "MR9",
+              "lat": 3.15935,
+              "long": 101.69888,
+              "aliases": [
+                "Medan Tuanku Monorail",
+                "Monorail Medan Tuanku"
+              ]
+            },
+            {
+              "id": "MR10",
+              "name": "Chow Kit",
+              "code": "MR10",
+              "lat": 3.167358,
+              "long": 101.698379,
+              "aliases": [
+                "Chow Kit Monorail",
+                "Monorail Chow Kit"
+              ]
+            },
+            {
+              "id": "MR11",
+              "name": "Titiwangsa",
+              "code": "MR11",
+              "lat": 3.173192,
+              "long": 101.696022,
+              "aliases": [
+                "Monorail Titiwangsa",
+                "Titiwangsa Monorail"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "1",
+          "headsign": "From Titiwangsa to KL Sentral",
+          "stations": [
+            {
+              "id": "MR11",
+              "name": "Titiwangsa",
+              "code": "MR11",
+              "lat": 3.173192,
+              "long": 101.696022,
+              "aliases": [
+                "Monorail Titiwangsa",
+                "Titiwangsa Monorail"
+              ]
+            },
+            {
+              "id": "MR10",
+              "name": "Chow Kit",
+              "code": "MR10",
+              "lat": 3.167358,
+              "long": 101.698379,
+              "aliases": [
+                "Chow Kit Monorail",
+                "Monorail Chow Kit"
+              ]
+            },
+            {
+              "id": "MR9",
+              "name": "Medan Tuanku",
+              "code": "MR9",
+              "lat": 3.15935,
+              "long": 101.69888,
+              "aliases": [
+                "Medan Tuanku Monorail",
+                "Monorail Medan Tuanku"
+              ]
+            },
+            {
+              "id": "MR8",
+              "name": "Bukit Nanas",
+              "code": "MR8",
+              "lat": 3.156214,
+              "long": 101.704809,
+              "aliases": [
+                "Bukit Nanas Monorail",
+                "Monorail Bukit Nanas"
+              ]
+            },
+            {
+              "id": "MR7",
+              "name": "Raja Chulan",
+              "code": "MR7",
+              "lat": 3.150878,
+              "long": 101.710432,
+              "aliases": [
+                "Monorail Raja Chulan",
+                "Raja Chulan Monorail"
+              ]
+            },
+            {
+              "id": "MR6",
+              "name": "Bukit Bintang",
+              "code": "MR6",
+              "lat": 3.146022,
+              "long": 101.7115,
+              "aliases": [
+                "Bukit Bintang Monorail",
+                "Monorail Bukit Bintang"
+              ]
+            },
+            {
+              "id": "MR5",
+              "name": "Imbi",
+              "code": "MR5",
+              "lat": 3.14283,
+              "long": 101.70945,
+              "aliases": [
+                "Imbi Monorail",
+                "Monorail Imbi"
+              ]
+            },
+            {
+              "id": "MR4",
+              "name": "Hang Tuah",
+              "code": "MR4",
+              "lat": 3.140511,
+              "long": 101.706029,
+              "aliases": [
+                "Hang Tuah Monorail",
+                "Monorail Hang Tuah"
+              ]
+            },
+            {
+              "id": "MR3",
+              "name": "Maharajalela",
+              "code": "MR3",
+              "lat": 3.138743,
+              "long": 101.699268,
+              "aliases": [
+                "Maharajalela Monorail",
+                "Monorail Maharajalela"
+              ]
+            },
+            {
+              "id": "MR2",
+              "name": "Tun Sambanthan",
+              "code": "MR2",
+              "lat": 3.13132,
+              "long": 101.69085,
+              "aliases": [
+                "Monorail Tun Sambanthan",
+                "Tun Sambanthan Monorail"
+              ]
+            },
+            {
+              "id": "MR1",
+              "name": "KL Sentral",
+              "code": "MR1",
+              "lat": 3.132852,
+              "long": 101.687817,
+              "aliases": [
+                "KL Sentral Monorail",
+                "Monorail KL Sentral"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ktm-seremban",
+      "line_code": "KTM-SEREMBAN",
+      "name": "KTM Komuter Seremban Line",
+      "operator_id": "ktmb",
+      "mode": "KTM Komuter",
+      "color": "#3C5A9F",
+      "source_route_id": "KC05_KB18",
+      "source_url": "https://api.data.gov.my/gtfs-static/ktmb",
+      "directions": [
+        {
+          "id": "0",
+          "headsign": "Batu Caves to Pulau Sebang/Tampin",
+          "stations": [
+            {
+              "id": "50600",
+              "name": "Batu Caves",
+              "code": "50600",
+              "lat": 3.237796,
+              "long": 101.681215,
+              "aliases": [
+                "Batu Caves KTM",
+                "Batu Caves KTM Station",
+                "Batu Caves Station",
+                "KTM Batu Caves"
+              ]
+            },
+            {
+              "id": "50500",
+              "name": "Taman Wahyu",
+              "code": "50500",
+              "lat": 3.21451,
+              "long": 101.672178,
+              "aliases": [
+                "KTM Taman Wahyu",
+                "Taman Wahyu KTM",
+                "Taman Wahyu KTM Station",
+                "Taman Wahyu Station"
+              ]
+            },
+            {
+              "id": "50400",
+              "name": "Kampung Batu",
+              "code": "50400",
+              "lat": 3.204892,
+              "long": 101.675584,
+              "aliases": [
+                "KTM Kampung Batu",
+                "Kampung Batu KTM",
+                "Kampung Batu KTM Station",
+                "Kampung Batu Station"
+              ]
+            },
+            {
+              "id": "50300",
+              "name": "Batu Kentonmen",
+              "code": "50300",
+              "lat": 3.198485,
+              "long": 101.681138,
+              "aliases": [
+                "Batu Kentonmen KTM",
+                "Batu Kentonmen KTM Station",
+                "Batu Kentonmen Station",
+                "KTM Batu Kentonmen"
+              ]
+            },
+            {
+              "id": "50000",
+              "name": "Sentul",
+              "code": "50000",
+              "lat": 3.183581,
+              "long": 101.688802,
+              "aliases": [
+                "KTM Sentul",
+                "Sentul KTM",
+                "Sentul KTM Station",
+                "Sentul Station",
+                "LRT SENTUL"
+              ]
+            },
+            {
+              "id": "18800",
+              "name": "Putra",
+              "code": "18800",
+              "lat": 3.165399,
+              "long": 101.691101,
+              "aliases": [
+                "KTM Putra",
+                "Putra KTM",
+                "Putra KTM Station",
+                "Putra Station"
+              ]
+            },
+            {
+              "id": "18900",
+              "name": "Bank Negara",
+              "code": "18900",
+              "lat": 3.155105,
+              "long": 101.693118,
+              "aliases": [
+                "Bank Negara KTM",
+                "Bank Negara KTM Station",
+                "Bank Negara Station",
+                "KTM Bank Negara"
+              ]
+            },
+            {
+              "id": "19000",
+              "name": "Kuala Lumpur",
+              "code": "19000",
+              "lat": 3.139444,
+              "long": 101.693333,
+              "aliases": [
+                "KTM Kuala Lumpur",
+                "Kuala Lumpur KTM",
+                "Kuala Lumpur KTM Station",
+                "Kuala Lumpur Station"
+              ]
+            },
+            {
+              "id": "19100",
+              "name": "KL Sentral",
+              "code": "19100",
+              "lat": 3.134167,
+              "long": 101.686111,
+              "aliases": [
+                "KL Sentral KTM",
+                "KL Sentral KTM Station",
+                "KL Sentral Station",
+                "KTM KL Sentral"
+              ]
+            },
+            {
+              "id": "19205",
+              "name": "Mid Valley",
+              "code": "19205",
+              "lat": 3.119211,
+              "long": 101.678865,
+              "aliases": [
+                "Midvalley",
+                "KTM Midvalley",
+                "Midvalley KTM",
+                "Midvalley KTM Station",
+                "Midvalley Station"
+              ]
+            },
+            {
+              "id": "19300",
+              "name": "Seputih",
+              "code": "19300",
+              "lat": 3.113612,
+              "long": 101.681474,
+              "aliases": [
+                "KTM Seputih",
+                "Seputih KTM",
+                "Seputih KTM Station",
+                "Seputih Station"
+              ]
+            },
+            {
+              "id": "19400",
+              "name": "Salak Selatan",
+              "code": "19400",
+              "lat": 3.098413,
+              "long": 101.705055,
+              "aliases": [
+                "KTM Salak Selatan",
+                "Salak Selatan KTM",
+                "Salak Selatan KTM Station",
+                "Salak Selatan Station",
+                "LRT SALAK SELATAN"
+              ]
+            },
+            {
+              "id": "19600",
+              "name": "Bandar Tasik Selatan",
+              "code": "19600",
+              "lat": 3.076229,
+              "long": 101.711119,
+              "aliases": [
+                "BANDAR TASEK (S)",
+                "Bandar Tasek (s)",
+                "Bandar Tasek (s) KTM",
+                "Bandar Tasek (s) KTM Station",
+                "Bandar Tasek (s) Station",
+                "KTM Bandar Tasek (s)"
+              ]
+            },
+            {
+              "id": "19900",
+              "name": "Serdang",
+              "code": "19900",
+              "lat": 3.023404,
+              "long": 101.716056,
+              "aliases": [
+                "KTM Serdang",
+                "Serdang KTM",
+                "Serdang KTM Station",
+                "Serdang Station"
+              ]
+            },
+            {
+              "id": "20400",
+              "name": "Kajang",
+              "code": "20400",
+              "lat": 2.983222,
+              "long": 101.790669,
+              "aliases": [
+                "Kajang Interchange",
+                "Kajang Station",
+                "MRT KAJANG PINTU A",
+                "MRT Kajang"
+              ]
+            },
+            {
+              "id": "20402",
+              "name": "Kajang 2",
+              "code": "20402",
+              "lat": 2.96264,
+              "long": 101.79207,
+              "aliases": [
+                "KTM Kajang 2",
+                "Kajang 2 KTM",
+                "Kajang 2 KTM Station",
+                "Kajang 2 Station"
+              ]
+            },
+            {
+              "id": "20500",
+              "name": "UKM",
+              "code": "20500",
+              "lat": 2.939775,
+              "long": 101.787623,
+              "aliases": [
+                "KTM Ukm",
+                "Ukm KTM",
+                "Ukm KTM Station",
+                "Ukm Station"
+              ]
+            },
+            {
+              "id": "20900",
+              "name": "Bangi",
+              "code": "20900",
+              "lat": 2.904467,
+              "long": 101.785943,
+              "aliases": [
+                "Bangi KTM",
+                "Bangi KTM Station",
+                "Bangi Station",
+                "KTM Bangi"
+              ]
+            },
+            {
+              "id": "21300",
+              "name": "Batang Benar",
+              "code": "21300",
+              "lat": 2.829904,
+              "long": 101.826655,
+              "aliases": [
+                "Batang Benar KTM",
+                "Batang Benar KTM Station",
+                "Batang Benar Station",
+                "KTM Batang Benar"
+              ]
+            },
+            {
+              "id": "21500",
+              "name": "Nilai",
+              "code": "21500",
+              "lat": 2.802356,
+              "long": 101.799303,
+              "aliases": [
+                "KTM Nilai",
+                "Nilai KTM",
+                "Nilai KTM Station",
+                "Nilai Station"
+              ]
+            },
+            {
+              "id": "22000",
+              "name": "Labu",
+              "code": "22000",
+              "lat": 2.754501,
+              "long": 101.826656,
+              "aliases": [
+                "KTM Labu",
+                "Labu KTM",
+                "Labu KTM Station",
+                "Labu Station"
+              ]
+            },
+            {
+              "id": "22400",
+              "name": "Tiroi",
+              "code": "22400",
+              "lat": 2.741459,
+              "long": 101.871914,
+              "aliases": [
+                "KTM Tiroi",
+                "Tiroi KTM",
+                "Tiroi KTM Station",
+                "Tiroi Station"
+              ]
+            },
+            {
+              "id": "22700",
+              "name": "Seremban",
+              "code": "22700",
+              "lat": 2.719169,
+              "long": 101.940792,
+              "aliases": [
+                "KTM Seremban",
+                "Seremban KTM",
+                "Seremban KTM Station",
+                "Seremban Station"
+              ]
+            },
+            {
+              "id": "22900",
+              "name": "Senawang",
+              "code": "22900",
+              "lat": 2.690138,
+              "long": 101.972336,
+              "aliases": [
+                "KTM Senawang",
+                "Senawang KTM",
+                "Senawang KTM Station",
+                "Senawang Station"
+              ]
+            },
+            {
+              "id": "23100",
+              "name": "Sungai Gadut",
+              "code": "23100",
+              "lat": 2.660898,
+              "long": 101.996158,
+              "aliases": [
+                "KTM Sungai Gadut",
+                "Sungai Gadut KTM",
+                "Sungai Gadut KTM Station",
+                "Sungai Gadut Station"
+              ]
+            },
+            {
+              "id": "23900",
+              "name": "Rembau",
+              "code": "23900",
+              "lat": 2.593055,
+              "long": 102.094653,
+              "aliases": [
+                "KTM Rembau",
+                "Rembau KTM",
+                "Rembau KTM Station",
+                "Rembau Station"
+              ]
+            },
+            {
+              "id": "25100",
+              "name": "Pulau Sebang/Tampin",
+              "code": "25100",
+              "lat": 2.46396,
+              "long": 102.226308,
+              "aliases": [
+                "Pulau Sebang (Tampin)",
+                "Pulau Sebang (tampin)",
+                "KTM Pulau Sebang (tampin)",
+                "Pulau Sebang (tampin) KTM",
+                "Pulau Sebang (tampin) KTM Station",
+                "Pulau Sebang (tampin) Station"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "1",
+          "headsign": "Pulau Sebang/Tampin to Batu Caves",
+          "stations": [
+            {
+              "id": "25100",
+              "name": "Pulau Sebang/Tampin",
+              "code": "25100",
+              "lat": 2.46396,
+              "long": 102.226308,
+              "aliases": [
+                "Pulau Sebang (Tampin)",
+                "Pulau Sebang (tampin)",
+                "KTM Pulau Sebang (tampin)",
+                "Pulau Sebang (tampin) KTM",
+                "Pulau Sebang (tampin) KTM Station",
+                "Pulau Sebang (tampin) Station"
+              ]
+            },
+            {
+              "id": "23900",
+              "name": "Rembau",
+              "code": "23900",
+              "lat": 2.593055,
+              "long": 102.094653,
+              "aliases": [
+                "KTM Rembau",
+                "Rembau KTM",
+                "Rembau KTM Station",
+                "Rembau Station"
+              ]
+            },
+            {
+              "id": "23100",
+              "name": "Sungai Gadut",
+              "code": "23100",
+              "lat": 2.660898,
+              "long": 101.996158,
+              "aliases": [
+                "KTM Sungai Gadut",
+                "Sungai Gadut KTM",
+                "Sungai Gadut KTM Station",
+                "Sungai Gadut Station"
+              ]
+            },
+            {
+              "id": "22900",
+              "name": "Senawang",
+              "code": "22900",
+              "lat": 2.690138,
+              "long": 101.972336,
+              "aliases": [
+                "KTM Senawang",
+                "Senawang KTM",
+                "Senawang KTM Station",
+                "Senawang Station"
+              ]
+            },
+            {
+              "id": "22700",
+              "name": "Seremban",
+              "code": "22700",
+              "lat": 2.719169,
+              "long": 101.940792,
+              "aliases": [
+                "KTM Seremban",
+                "Seremban KTM",
+                "Seremban KTM Station",
+                "Seremban Station"
+              ]
+            },
+            {
+              "id": "22400",
+              "name": "Tiroi",
+              "code": "22400",
+              "lat": 2.741459,
+              "long": 101.871914,
+              "aliases": [
+                "KTM Tiroi",
+                "Tiroi KTM",
+                "Tiroi KTM Station",
+                "Tiroi Station"
+              ]
+            },
+            {
+              "id": "22000",
+              "name": "Labu",
+              "code": "22000",
+              "lat": 2.754501,
+              "long": 101.826656,
+              "aliases": [
+                "KTM Labu",
+                "Labu KTM",
+                "Labu KTM Station",
+                "Labu Station"
+              ]
+            },
+            {
+              "id": "21500",
+              "name": "Nilai",
+              "code": "21500",
+              "lat": 2.802356,
+              "long": 101.799303,
+              "aliases": [
+                "KTM Nilai",
+                "Nilai KTM",
+                "Nilai KTM Station",
+                "Nilai Station"
+              ]
+            },
+            {
+              "id": "21300",
+              "name": "Batang Benar",
+              "code": "21300",
+              "lat": 2.829904,
+              "long": 101.826655,
+              "aliases": [
+                "Batang Benar KTM",
+                "Batang Benar KTM Station",
+                "Batang Benar Station",
+                "KTM Batang Benar"
+              ]
+            },
+            {
+              "id": "20900",
+              "name": "Bangi",
+              "code": "20900",
+              "lat": 2.904467,
+              "long": 101.785943,
+              "aliases": [
+                "Bangi KTM",
+                "Bangi KTM Station",
+                "Bangi Station",
+                "KTM Bangi"
+              ]
+            },
+            {
+              "id": "20500",
+              "name": "UKM",
+              "code": "20500",
+              "lat": 2.939775,
+              "long": 101.787623,
+              "aliases": [
+                "KTM Ukm",
+                "Ukm KTM",
+                "Ukm KTM Station",
+                "Ukm Station"
+              ]
+            },
+            {
+              "id": "20402",
+              "name": "Kajang 2",
+              "code": "20402",
+              "lat": 2.96264,
+              "long": 101.79207,
+              "aliases": [
+                "KTM Kajang 2",
+                "Kajang 2 KTM",
+                "Kajang 2 KTM Station",
+                "Kajang 2 Station"
+              ]
+            },
+            {
+              "id": "20400",
+              "name": "Kajang",
+              "code": "20400",
+              "lat": 2.983222,
+              "long": 101.790669,
+              "aliases": [
+                "Kajang Interchange",
+                "Kajang Station",
+                "MRT KAJANG PINTU A",
+                "MRT Kajang"
+              ]
+            },
+            {
+              "id": "19900",
+              "name": "Serdang",
+              "code": "19900",
+              "lat": 3.023404,
+              "long": 101.716056,
+              "aliases": [
+                "KTM Serdang",
+                "Serdang KTM",
+                "Serdang KTM Station",
+                "Serdang Station"
+              ]
+            },
+            {
+              "id": "19600",
+              "name": "Bandar Tasik Selatan",
+              "code": "19600",
+              "lat": 3.076229,
+              "long": 101.711119,
+              "aliases": [
+                "BANDAR TASEK (S)",
+                "Bandar Tasek (s)",
+                "Bandar Tasek (s) KTM",
+                "Bandar Tasek (s) KTM Station",
+                "Bandar Tasek (s) Station",
+                "KTM Bandar Tasek (s)"
+              ]
+            },
+            {
+              "id": "19400",
+              "name": "Salak Selatan",
+              "code": "19400",
+              "lat": 3.098413,
+              "long": 101.705055,
+              "aliases": [
+                "KTM Salak Selatan",
+                "Salak Selatan KTM",
+                "Salak Selatan KTM Station",
+                "Salak Selatan Station",
+                "LRT SALAK SELATAN"
+              ]
+            },
+            {
+              "id": "19300",
+              "name": "Seputih",
+              "code": "19300",
+              "lat": 3.113612,
+              "long": 101.681474,
+              "aliases": [
+                "KTM Seputih",
+                "Seputih KTM",
+                "Seputih KTM Station",
+                "Seputih Station"
+              ]
+            },
+            {
+              "id": "19205",
+              "name": "Mid Valley",
+              "code": "19205",
+              "lat": 3.119211,
+              "long": 101.678865,
+              "aliases": [
+                "Midvalley",
+                "KTM Midvalley",
+                "Midvalley KTM",
+                "Midvalley KTM Station",
+                "Midvalley Station"
+              ]
+            },
+            {
+              "id": "19100",
+              "name": "KL Sentral",
+              "code": "19100",
+              "lat": 3.134167,
+              "long": 101.686111,
+              "aliases": [
+                "KL Sentral KTM",
+                "KL Sentral KTM Station",
+                "KL Sentral Station",
+                "KTM KL Sentral"
+              ]
+            },
+            {
+              "id": "19000",
+              "name": "Kuala Lumpur",
+              "code": "19000",
+              "lat": 3.139444,
+              "long": 101.693333,
+              "aliases": [
+                "KTM Kuala Lumpur",
+                "Kuala Lumpur KTM",
+                "Kuala Lumpur KTM Station",
+                "Kuala Lumpur Station"
+              ]
+            },
+            {
+              "id": "18900",
+              "name": "Bank Negara",
+              "code": "18900",
+              "lat": 3.155105,
+              "long": 101.693118,
+              "aliases": [
+                "Bank Negara KTM",
+                "Bank Negara KTM Station",
+                "Bank Negara Station",
+                "KTM Bank Negara"
+              ]
+            },
+            {
+              "id": "18800",
+              "name": "Putra",
+              "code": "18800",
+              "lat": 3.165399,
+              "long": 101.691101,
+              "aliases": [
+                "KTM Putra",
+                "Putra KTM",
+                "Putra KTM Station",
+                "Putra Station"
+              ]
+            },
+            {
+              "id": "50000",
+              "name": "Sentul",
+              "code": "50000",
+              "lat": 3.183581,
+              "long": 101.688802,
+              "aliases": [
+                "KTM Sentul",
+                "Sentul KTM",
+                "Sentul KTM Station",
+                "Sentul Station",
+                "LRT SENTUL"
+              ]
+            },
+            {
+              "id": "50300",
+              "name": "Batu Kentonmen",
+              "code": "50300",
+              "lat": 3.198485,
+              "long": 101.681138,
+              "aliases": [
+                "Batu Kentonmen KTM",
+                "Batu Kentonmen KTM Station",
+                "Batu Kentonmen Station",
+                "KTM Batu Kentonmen"
+              ]
+            },
+            {
+              "id": "50400",
+              "name": "Kampung Batu",
+              "code": "50400",
+              "lat": 3.204892,
+              "long": 101.675584,
+              "aliases": [
+                "KTM Kampung Batu",
+                "Kampung Batu KTM",
+                "Kampung Batu KTM Station",
+                "Kampung Batu Station"
+              ]
+            },
+            {
+              "id": "50500",
+              "name": "Taman Wahyu",
+              "code": "50500",
+              "lat": 3.21451,
+              "long": 101.672178,
+              "aliases": [
+                "KTM Taman Wahyu",
+                "Taman Wahyu KTM",
+                "Taman Wahyu KTM Station",
+                "Taman Wahyu Station"
+              ]
+            },
+            {
+              "id": "50600",
+              "name": "Batu Caves",
+              "code": "50600",
+              "lat": 3.237796,
+              "long": 101.681215,
+              "aliases": [
+                "Batu Caves KTM",
+                "Batu Caves KTM Station",
+                "Batu Caves Station",
+                "KTM Batu Caves"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ktm-port-klang",
+      "line_code": "KTM-PORT-KLANG",
+      "name": "KTM Komuter Port Klang Line",
+      "operator_id": "ktmb",
+      "mode": "KTM Komuter",
+      "color": "#DC2420",
+      "source_route_id": "KA15_KD19",
+      "source_url": "https://api.data.gov.my/gtfs-static/ktmb",
+      "directions": [
+        {
+          "id": "0",
+          "headsign": "Tanjung Malim to Pelabuhan Klang",
+          "stations": [
+            {
+              "id": "15200",
+              "name": "Tanjung Malim",
+              "code": "15200",
+              "lat": 3.685142,
+              "long": 101.518165,
+              "aliases": [
+                "KTM Tanjung Malim",
+                "Tanjung Malim KTM",
+                "Tanjung Malim KTM Station",
+                "Tanjung Malim Station"
+              ]
+            },
+            {
+              "id": "15400",
+              "name": "Kalumpang",
+              "code": "15400",
+              "lat": 3.5566,
+              "long": 101.5612,
+              "aliases": [
+                "KTM Kalumpang",
+                "Kalumpang KTM",
+                "Kalumpang KTM Station",
+                "Kalumpang Station"
+              ]
+            },
+            {
+              "id": "16100",
+              "name": "Kuala Kubu Baru",
+              "code": "16100",
+              "lat": 3.553215,
+              "long": 101.639591,
+              "aliases": [
+                "KTM Kuala Kubu Baru",
+                "Kuala Kubu Baru KTM",
+                "Kuala Kubu Baru KTM Station",
+                "Kuala Kubu Baru Station"
+              ]
+            },
+            {
+              "id": "16300",
+              "name": "Rasa",
+              "code": "16300",
+              "lat": 3.500586,
+              "long": 101.634113,
+              "aliases": [
+                "KTM Rasa",
+                "Rasa KTM",
+                "Rasa KTM Station",
+                "Rasa Station"
+              ]
+            },
+            {
+              "id": "16500",
+              "name": "Batang Kali",
+              "code": "16500",
+              "lat": 3.46838,
+              "long": 101.637759,
+              "aliases": [
+                "Batang Kali KTM",
+                "Batang Kali KTM Station",
+                "Batang Kali Station",
+                "KTM Batang Kali"
+              ]
+            },
+            {
+              "id": "17300",
+              "name": "Serendah",
+              "code": "17300",
+              "lat": 3.376172,
+              "long": 101.614532,
+              "aliases": [
+                "KTM Serendah",
+                "Serendah KTM",
+                "Serendah KTM Station",
+                "Serendah Station"
+              ]
+            },
+            {
+              "id": "17800",
+              "name": "Rawang",
+              "code": "17800",
+              "lat": 3.318955,
+              "long": 101.575012,
+              "aliases": [
+                "KTM Rawang",
+                "Rawang KTM",
+                "Rawang KTM Station",
+                "Rawang Station"
+              ]
+            },
+            {
+              "id": "18100",
+              "name": "Kuang",
+              "code": "18100",
+              "lat": 3.258267,
+              "long": 101.554794,
+              "aliases": [
+                "KTM Kuang",
+                "Kuang KTM",
+                "Kuang KTM Station",
+                "Kuang Station"
+              ]
+            },
+            {
+              "id": "18500",
+              "name": "Sungai Buluh",
+              "code": "18500",
+              "lat": 3.206356,
+              "long": 101.580128,
+              "aliases": [
+                "KTM Sungai Buluh",
+                "Sungai Buluh KTM",
+                "Sungai Buluh KTM Station",
+                "Sungai Buluh Station"
+              ]
+            },
+            {
+              "id": "18400",
+              "name": "Kepong Sentral",
+              "code": "18400",
+              "lat": 3.208653,
+              "long": 101.62849,
+              "aliases": [
+                "KTM Kepong Sentral",
+                "Kepong Sentral KTM",
+                "Kepong Sentral KTM Station",
+                "Kepong Sentral Station"
+              ]
+            },
+            {
+              "id": "18600",
+              "name": "Kepong",
+              "code": "18600",
+              "lat": 3.202996,
+              "long": 101.637381,
+              "aliases": [
+                "Kepong KTM",
+                "KTM Kepong",
+                "Kepong KTM Station",
+                "Kepong Station"
+              ]
+            },
+            {
+              "id": "18700",
+              "name": "Segambut",
+              "code": "18700",
+              "lat": 3.186514,
+              "long": 101.664032,
+              "aliases": [
+                "KTM Segambut",
+                "Segambut KTM",
+                "Segambut KTM Station",
+                "Segambut Station"
+              ]
+            },
+            {
+              "id": "18800",
+              "name": "Putra",
+              "code": "18800",
+              "lat": 3.165399,
+              "long": 101.691101,
+              "aliases": [
+                "KTM Putra",
+                "Putra KTM",
+                "Putra KTM Station",
+                "Putra Station"
+              ]
+            },
+            {
+              "id": "18900",
+              "name": "Bank Negara",
+              "code": "18900",
+              "lat": 3.155105,
+              "long": 101.693118,
+              "aliases": [
+                "Bank Negara KTM",
+                "Bank Negara KTM Station",
+                "Bank Negara Station",
+                "KTM Bank Negara"
+              ]
+            },
+            {
+              "id": "19000",
+              "name": "Kuala Lumpur",
+              "code": "19000",
+              "lat": 3.139444,
+              "long": 101.693333,
+              "aliases": [
+                "KTM Kuala Lumpur",
+                "Kuala Lumpur KTM",
+                "Kuala Lumpur KTM Station",
+                "Kuala Lumpur Station"
+              ]
+            },
+            {
+              "id": "19100",
+              "name": "KL Sentral",
+              "code": "19100",
+              "lat": 3.134167,
+              "long": 101.686111,
+              "aliases": [
+                "KL Sentral KTM",
+                "KL Sentral KTM Station",
+                "KL Sentral Station",
+                "KTM KL Sentral"
+              ]
+            },
+            {
+              "id": "52700",
+              "name": "Abdullah Hukum",
+              "code": "52700",
+              "lat": 3.11869,
+              "long": 101.67293,
+              "aliases": [
+                "Abdullah Hukum KTM",
+                "Abdullah Hukum KTM Station",
+                "Abdullah Hukum Station",
+                "KTM Abdullah Hukum"
+              ]
+            },
+            {
+              "id": "52800",
+              "name": "Angkasapuri",
+              "code": "52800",
+              "lat": 3.113212,
+              "long": 101.673367,
+              "aliases": [
+                "Angkasapuri KTM",
+                "Angkasapuri KTM Station",
+                "Angkasapuri Station",
+                "KTM Angkasapuri"
+              ]
+            },
+            {
+              "id": "52900",
+              "name": "Pantai Dalam",
+              "code": "52900",
+              "lat": 3.095607,
+              "long": 101.669927,
+              "aliases": [
+                "KTM Pantai Dalam",
+                "Pantai Dalam KTM",
+                "Pantai Dalam KTM Station",
+                "Pantai Dalam Station"
+              ]
+            },
+            {
+              "id": "53000",
+              "name": "Petaling",
+              "code": "53000",
+              "lat": 3.086485,
+              "long": 101.664338,
+              "aliases": [
+                "KTM Petaling",
+                "Petaling KTM",
+                "Petaling KTM Station",
+                "Petaling Station"
+              ]
+            },
+            {
+              "id": "53100",
+              "name": "Jalan Templer",
+              "code": "53100",
+              "lat": 3.084013,
+              "long": 101.656402,
+              "aliases": [
+                "Jalan Templer KTM",
+                "Jalan Templer KTM Station",
+                "Jalan Templer Station",
+                "KTM Jalan Templer"
+              ]
+            },
+            {
+              "id": "53400",
+              "name": "Kampung Datuk Harun",
+              "code": "53400",
+              "lat": 3.084828,
+              "long": 101.632339,
+              "aliases": [
+                "Kg.Datuk Harun",
+                "Kg.datuk Harun",
+                "KTM Kg.datuk Harun",
+                "Kg.datuk Harun KTM",
+                "Kg.datuk Harun KTM Station",
+                "Kg.datuk Harun Station"
+              ]
+            },
+            {
+              "id": "53500",
+              "name": "Seri Setia",
+              "code": "53500",
+              "lat": 3.083373,
+              "long": 101.61143,
+              "aliases": [
+                "KTM Seri Setia",
+                "Seri Setia KTM",
+                "Seri Setia KTM Station",
+                "Seri Setia Station"
+              ]
+            },
+            {
+              "id": "53600",
+              "name": "Setia Jaya",
+              "code": "53600",
+              "lat": 3.083373,
+              "long": 101.61143,
+              "aliases": [
+                "KTM Setia Jaya",
+                "Setia Jaya KTM",
+                "Setia Jaya KTM Station",
+                "Setia Jaya Station"
+              ]
+            },
+            {
+              "id": "53700",
+              "name": "Subang Jaya",
+              "code": "53700",
+              "lat": 3.084554,
+              "long": 101.587373,
+              "aliases": [
+                "Subang Jaya Interchange",
+                "Subang Jaya Station",
+                "Stesen Subang Jaya"
+              ]
+            },
+            {
+              "id": "53800",
+              "name": "Batu Tiga",
+              "code": "53800",
+              "lat": 3.076091,
+              "long": 101.559811,
+              "aliases": [
+                "Batu Tiga KTM",
+                "Batu Tiga KTM Station",
+                "Batu Tiga Station",
+                "KTM Batu Tiga"
+              ]
+            },
+            {
+              "id": "54200",
+              "name": "Shah Alam",
+              "code": "54200",
+              "lat": 3.056388,
+              "long": 101.525302,
+              "aliases": [
+                "KTM Shah Alam",
+                "Shah Alam KTM",
+                "Shah Alam KTM Station",
+                "Shah Alam Station"
+              ]
+            },
+            {
+              "id": "54400",
+              "name": "Padang Jawa",
+              "code": "54400",
+              "lat": 3.052532,
+              "long": 101.492742,
+              "aliases": [
+                "KTM Padang Jawa",
+                "Padang Jawa KTM",
+                "Padang Jawa KTM Station",
+                "Padang Jawa Station"
+              ]
+            },
+            {
+              "id": "54500",
+              "name": "Bukit Badak",
+              "code": "54500",
+              "lat": 3.036147,
+              "long": 101.470176,
+              "aliases": [
+                "Bukit Badak KTM",
+                "Bukit Badak KTM Station",
+                "Bukit Badak Station",
+                "KTM Bukit Badak"
+              ]
+            },
+            {
+              "id": "54700",
+              "name": "Klang",
+              "code": "54700",
+              "lat": 3.043078,
+              "long": 101.449543,
+              "aliases": [
+                "KTM Klang",
+                "Klang KTM",
+                "Klang KTM Station",
+                "Klang Station"
+              ]
+            },
+            {
+              "id": "54800",
+              "name": "Teluk Pulai",
+              "code": "54800",
+              "lat": 3.04089,
+              "long": 101.432153,
+              "aliases": [
+                "KTM Teluk Pulai",
+                "Teluk Pulai KTM",
+                "Teluk Pulai KTM Station",
+                "Teluk Pulai Station"
+              ]
+            },
+            {
+              "id": "54900",
+              "name": "Teluk Gadong",
+              "code": "54900",
+              "lat": 3.033932,
+              "long": 101.424947,
+              "aliases": [
+                "KTM Teluk Gadong",
+                "Teluk Gadong KTM",
+                "Teluk Gadong KTM Station",
+                "Teluk Gadong Station"
+              ]
+            },
+            {
+              "id": "55000",
+              "name": "Kampung Raja Uda",
+              "code": "55000",
+              "lat": 3.020253,
+              "long": 101.41023,
+              "aliases": [
+                "KTM Kampung Raja Uda",
+                "Kampung Raja Uda KTM",
+                "Kampung Raja Uda KTM Station",
+                "Kampung Raja Uda Station"
+              ]
+            },
+            {
+              "id": "55100",
+              "name": "Jalan Kastam",
+              "code": "55100",
+              "lat": 3.013128,
+              "long": 101.402599,
+              "aliases": [
+                "Jalan Kastam KTM",
+                "Jalan Kastam KTM Station",
+                "Jalan Kastam Station",
+                "KTM Jalan Kastam"
+              ]
+            },
+            {
+              "id": "55200",
+              "name": "Pelabuhan Klang",
+              "code": "55200",
+              "lat": 2.999323,
+              "long": 101.39179,
+              "aliases": [
+                "PEL. KLANG (S)",
+                "Pel. Klang (s)",
+                "KTM Pel. Klang (s)",
+                "Pel. Klang (s) KTM",
+                "Pel. Klang (s) KTM Station",
+                "Pel. Klang (s) Station"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "1",
+          "headsign": "Pelabuhan Klang to Tanjung Malim",
+          "stations": [
+            {
+              "id": "55200",
+              "name": "Pelabuhan Klang",
+              "code": "55200",
+              "lat": 2.999323,
+              "long": 101.39179,
+              "aliases": [
+                "PEL. KLANG (S)",
+                "Pel. Klang (s)",
+                "KTM Pel. Klang (s)",
+                "Pel. Klang (s) KTM",
+                "Pel. Klang (s) KTM Station",
+                "Pel. Klang (s) Station"
+              ]
+            },
+            {
+              "id": "55100",
+              "name": "Jalan Kastam",
+              "code": "55100",
+              "lat": 3.013128,
+              "long": 101.402599,
+              "aliases": [
+                "Jalan Kastam KTM",
+                "Jalan Kastam KTM Station",
+                "Jalan Kastam Station",
+                "KTM Jalan Kastam"
+              ]
+            },
+            {
+              "id": "55000",
+              "name": "Kampung Raja Uda",
+              "code": "55000",
+              "lat": 3.020253,
+              "long": 101.41023,
+              "aliases": [
+                "KTM Kampung Raja Uda",
+                "Kampung Raja Uda KTM",
+                "Kampung Raja Uda KTM Station",
+                "Kampung Raja Uda Station"
+              ]
+            },
+            {
+              "id": "54900",
+              "name": "Teluk Gadong",
+              "code": "54900",
+              "lat": 3.033932,
+              "long": 101.424947,
+              "aliases": [
+                "KTM Teluk Gadong",
+                "Teluk Gadong KTM",
+                "Teluk Gadong KTM Station",
+                "Teluk Gadong Station"
+              ]
+            },
+            {
+              "id": "54800",
+              "name": "Teluk Pulai",
+              "code": "54800",
+              "lat": 3.04089,
+              "long": 101.432153,
+              "aliases": [
+                "KTM Teluk Pulai",
+                "Teluk Pulai KTM",
+                "Teluk Pulai KTM Station",
+                "Teluk Pulai Station"
+              ]
+            },
+            {
+              "id": "54700",
+              "name": "Klang",
+              "code": "54700",
+              "lat": 3.043078,
+              "long": 101.449543,
+              "aliases": [
+                "KTM Klang",
+                "Klang KTM",
+                "Klang KTM Station",
+                "Klang Station"
+              ]
+            },
+            {
+              "id": "54500",
+              "name": "Bukit Badak",
+              "code": "54500",
+              "lat": 3.036147,
+              "long": 101.470176,
+              "aliases": [
+                "Bukit Badak KTM",
+                "Bukit Badak KTM Station",
+                "Bukit Badak Station",
+                "KTM Bukit Badak"
+              ]
+            },
+            {
+              "id": "54400",
+              "name": "Padang Jawa",
+              "code": "54400",
+              "lat": 3.052532,
+              "long": 101.492742,
+              "aliases": [
+                "KTM Padang Jawa",
+                "Padang Jawa KTM",
+                "Padang Jawa KTM Station",
+                "Padang Jawa Station"
+              ]
+            },
+            {
+              "id": "54200",
+              "name": "Shah Alam",
+              "code": "54200",
+              "lat": 3.056388,
+              "long": 101.525302,
+              "aliases": [
+                "KTM Shah Alam",
+                "Shah Alam KTM",
+                "Shah Alam KTM Station",
+                "Shah Alam Station"
+              ]
+            },
+            {
+              "id": "53800",
+              "name": "Batu Tiga",
+              "code": "53800",
+              "lat": 3.076091,
+              "long": 101.559811,
+              "aliases": [
+                "Batu Tiga KTM",
+                "Batu Tiga KTM Station",
+                "Batu Tiga Station",
+                "KTM Batu Tiga"
+              ]
+            },
+            {
+              "id": "53700",
+              "name": "Subang Jaya",
+              "code": "53700",
+              "lat": 3.084554,
+              "long": 101.587373,
+              "aliases": [
+                "Subang Jaya Interchange",
+                "Subang Jaya Station",
+                "Stesen Subang Jaya"
+              ]
+            },
+            {
+              "id": "53600",
+              "name": "Setia Jaya",
+              "code": "53600",
+              "lat": 3.083373,
+              "long": 101.61143,
+              "aliases": [
+                "KTM Setia Jaya",
+                "Setia Jaya KTM",
+                "Setia Jaya KTM Station",
+                "Setia Jaya Station"
+              ]
+            },
+            {
+              "id": "53500",
+              "name": "Seri Setia",
+              "code": "53500",
+              "lat": 3.083373,
+              "long": 101.61143,
+              "aliases": [
+                "KTM Seri Setia",
+                "Seri Setia KTM",
+                "Seri Setia KTM Station",
+                "Seri Setia Station"
+              ]
+            },
+            {
+              "id": "53400",
+              "name": "Kampung Datuk Harun",
+              "code": "53400",
+              "lat": 3.084828,
+              "long": 101.632339,
+              "aliases": [
+                "Kg.Datuk Harun",
+                "Kg.datuk Harun",
+                "KTM Kg.datuk Harun",
+                "Kg.datuk Harun KTM",
+                "Kg.datuk Harun KTM Station",
+                "Kg.datuk Harun Station"
+              ]
+            },
+            {
+              "id": "53100",
+              "name": "Jalan Templer",
+              "code": "53100",
+              "lat": 3.084013,
+              "long": 101.656402,
+              "aliases": [
+                "Jalan Templer KTM",
+                "Jalan Templer KTM Station",
+                "Jalan Templer Station",
+                "KTM Jalan Templer"
+              ]
+            },
+            {
+              "id": "53000",
+              "name": "Petaling",
+              "code": "53000",
+              "lat": 3.086485,
+              "long": 101.664338,
+              "aliases": [
+                "KTM Petaling",
+                "Petaling KTM",
+                "Petaling KTM Station",
+                "Petaling Station"
+              ]
+            },
+            {
+              "id": "52900",
+              "name": "Pantai Dalam",
+              "code": "52900",
+              "lat": 3.095607,
+              "long": 101.669927,
+              "aliases": [
+                "KTM Pantai Dalam",
+                "Pantai Dalam KTM",
+                "Pantai Dalam KTM Station",
+                "Pantai Dalam Station"
+              ]
+            },
+            {
+              "id": "52800",
+              "name": "Angkasapuri",
+              "code": "52800",
+              "lat": 3.113212,
+              "long": 101.673367,
+              "aliases": [
+                "Angkasapuri KTM",
+                "Angkasapuri KTM Station",
+                "Angkasapuri Station",
+                "KTM Angkasapuri"
+              ]
+            },
+            {
+              "id": "52700",
+              "name": "Abdullah Hukum",
+              "code": "52700",
+              "lat": 3.11869,
+              "long": 101.67293,
+              "aliases": [
+                "Abdullah Hukum KTM",
+                "Abdullah Hukum KTM Station",
+                "Abdullah Hukum Station",
+                "KTM Abdullah Hukum"
+              ]
+            },
+            {
+              "id": "19100",
+              "name": "KL Sentral",
+              "code": "19100",
+              "lat": 3.134167,
+              "long": 101.686111,
+              "aliases": [
+                "KL Sentral KTM",
+                "KL Sentral KTM Station",
+                "KL Sentral Station",
+                "KTM KL Sentral"
+              ]
+            },
+            {
+              "id": "19000",
+              "name": "Kuala Lumpur",
+              "code": "19000",
+              "lat": 3.139444,
+              "long": 101.693333,
+              "aliases": [
+                "KTM Kuala Lumpur",
+                "Kuala Lumpur KTM",
+                "Kuala Lumpur KTM Station",
+                "Kuala Lumpur Station"
+              ]
+            },
+            {
+              "id": "18900",
+              "name": "Bank Negara",
+              "code": "18900",
+              "lat": 3.155105,
+              "long": 101.693118,
+              "aliases": [
+                "Bank Negara KTM",
+                "Bank Negara KTM Station",
+                "Bank Negara Station",
+                "KTM Bank Negara"
+              ]
+            },
+            {
+              "id": "18800",
+              "name": "Putra",
+              "code": "18800",
+              "lat": 3.165399,
+              "long": 101.691101,
+              "aliases": [
+                "KTM Putra",
+                "Putra KTM",
+                "Putra KTM Station",
+                "Putra Station"
+              ]
+            },
+            {
+              "id": "18700",
+              "name": "Segambut",
+              "code": "18700",
+              "lat": 3.186514,
+              "long": 101.664032,
+              "aliases": [
+                "KTM Segambut",
+                "Segambut KTM",
+                "Segambut KTM Station",
+                "Segambut Station"
+              ]
+            },
+            {
+              "id": "18600",
+              "name": "Kepong",
+              "code": "18600",
+              "lat": 3.202996,
+              "long": 101.637381,
+              "aliases": [
+                "Kepong KTM",
+                "KTM Kepong",
+                "Kepong KTM Station",
+                "Kepong Station"
+              ]
+            },
+            {
+              "id": "18400",
+              "name": "Kepong Sentral",
+              "code": "18400",
+              "lat": 3.208653,
+              "long": 101.62849,
+              "aliases": [
+                "KTM Kepong Sentral",
+                "Kepong Sentral KTM",
+                "Kepong Sentral KTM Station",
+                "Kepong Sentral Station"
+              ]
+            },
+            {
+              "id": "18500",
+              "name": "Sungai Buluh",
+              "code": "18500",
+              "lat": 3.206356,
+              "long": 101.580128,
+              "aliases": [
+                "KTM Sungai Buluh",
+                "Sungai Buluh KTM",
+                "Sungai Buluh KTM Station",
+                "Sungai Buluh Station"
+              ]
+            },
+            {
+              "id": "18100",
+              "name": "Kuang",
+              "code": "18100",
+              "lat": 3.258267,
+              "long": 101.554794,
+              "aliases": [
+                "KTM Kuang",
+                "Kuang KTM",
+                "Kuang KTM Station",
+                "Kuang Station"
+              ]
+            },
+            {
+              "id": "17800",
+              "name": "Rawang",
+              "code": "17800",
+              "lat": 3.318955,
+              "long": 101.575012,
+              "aliases": [
+                "KTM Rawang",
+                "Rawang KTM",
+                "Rawang KTM Station",
+                "Rawang Station"
+              ]
+            },
+            {
+              "id": "17300",
+              "name": "Serendah",
+              "code": "17300",
+              "lat": 3.376172,
+              "long": 101.614532,
+              "aliases": [
+                "KTM Serendah",
+                "Serendah KTM",
+                "Serendah KTM Station",
+                "Serendah Station"
+              ]
+            },
+            {
+              "id": "16500",
+              "name": "Batang Kali",
+              "code": "16500",
+              "lat": 3.46838,
+              "long": 101.637759,
+              "aliases": [
+                "Batang Kali KTM",
+                "Batang Kali KTM Station",
+                "Batang Kali Station",
+                "KTM Batang Kali"
+              ]
+            },
+            {
+              "id": "16300",
+              "name": "Rasa",
+              "code": "16300",
+              "lat": 3.500586,
+              "long": 101.634113,
+              "aliases": [
+                "KTM Rasa",
+                "Rasa KTM",
+                "Rasa KTM Station",
+                "Rasa Station"
+              ]
+            },
+            {
+              "id": "16100",
+              "name": "Kuala Kubu Baru",
+              "code": "16100",
+              "lat": 3.553215,
+              "long": 101.639591,
+              "aliases": [
+                "KTM Kuala Kubu Baru",
+                "Kuala Kubu Baru KTM",
+                "Kuala Kubu Baru KTM Station",
+                "Kuala Kubu Baru Station"
+              ]
+            },
+            {
+              "id": "15400",
+              "name": "Kalumpang",
+              "code": "15400",
+              "lat": 3.5566,
+              "long": 101.5612,
+              "aliases": [
+                "KTM Kalumpang",
+                "Kalumpang KTM",
+                "Kalumpang KTM Station",
+                "Kalumpang Station"
+              ]
+            },
+            {
+              "id": "15200",
+              "name": "Tanjung Malim",
+              "code": "15200",
+              "lat": 3.685142,
+              "long": 101.518165,
+              "aliases": [
+                "KTM Tanjung Malim",
+                "Tanjung Malim KTM",
+                "Tanjung Malim KTM Station",
+                "Tanjung Malim Station"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "erl-klia-ekspres",
+      "line_code": "KLIA-EKSPRES",
+      "name": "KLIA Ekspres",
+      "operator_id": "erl",
+      "mode": "Airport rail",
+      "color": "#7b2d8e",
+      "source_route_id": null,
+      "source_url": "https://www.kliaekspres.com/products-fares/klia-transit/",
+      "directions": [
+        {
+          "id": "0",
+          "headsign": "Towards KLIA T2",
+          "stations": [
+            {
+              "id": "erl-klsentral",
+              "name": "KL Sentral",
+              "code": null,
+              "lat": 3.133906,
+              "long": 101.686573,
+              "aliases": [
+                "KL Sentral ERL",
+                "KL Sentral",
+                "KL Sentra",
+                "Kuala Lumpur Sentral",
+                "KL Sentral Station"
+              ]
+            },
+            {
+              "id": "erl-kliat1",
+              "name": "KLIA T1",
+              "code": null,
+              "lat": 2.75473,
+              "long": 101.70464,
+              "aliases": [
+                "KLIA Terminal 1",
+                "KLIA T1",
+                "KLIA T1 ERL",
+                "KLIA T1 ERL Platform"
+              ]
+            },
+            {
+              "id": "erl-kliat2",
+              "name": "KLIA T2",
+              "code": null,
+              "lat": 2.74453,
+              "long": 101.68518,
+              "aliases": [
+                "KLIA2",
+                "KLIA Terminal 2",
+                "KLIA T2",
+                "KLIA T2 ERL",
+                "KLIA T2 ERL Platform"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "1",
+          "headsign": "Towards KL Sentral",
+          "stations": [
+            {
+              "id": "erl-kliat2",
+              "name": "KLIA T2",
+              "code": null,
+              "lat": 2.74453,
+              "long": 101.68518,
+              "aliases": [
+                "KLIA2",
+                "KLIA Terminal 2",
+                "KLIA T2",
+                "KLIA T2 ERL",
+                "KLIA T2 ERL Platform"
+              ]
+            },
+            {
+              "id": "erl-kliat1",
+              "name": "KLIA T1",
+              "code": null,
+              "lat": 2.75473,
+              "long": 101.70464,
+              "aliases": [
+                "KLIA Terminal 1",
+                "KLIA T1",
+                "KLIA T1 ERL",
+                "KLIA T1 ERL Platform"
+              ]
+            },
+            {
+              "id": "erl-klsentral",
+              "name": "KL Sentral",
+              "code": null,
+              "lat": 3.133906,
+              "long": 101.686573,
+              "aliases": [
+                "KL Sentral ERL",
+                "KL Sentral",
+                "KL Sentra",
+                "Kuala Lumpur Sentral",
+                "KL Sentral Station"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "erl-klia-transit",
+      "line_code": "KLIA-TRANSIT",
+      "name": "KLIA Transit",
+      "operator_id": "erl",
+      "mode": "Airport rail",
+      "color": "#1677b8",
+      "source_route_id": null,
+      "source_url": "https://www.kliaekspres.com/products-fares/klia-transit/",
+      "directions": [
+        {
+          "id": "0",
+          "headsign": "Towards KLIA T2",
+          "stations": [
+            {
+              "id": "erl-klsentral",
+              "name": "KL Sentral",
+              "code": null,
+              "lat": 3.133906,
+              "long": 101.686573,
+              "aliases": [
+                "KL Sentral ERL",
+                "KL Sentral",
+                "KL Sentra",
+                "Kuala Lumpur Sentral",
+                "KL Sentral Station"
+              ]
+            },
+            {
+              "id": "erl-bandartasikselatan",
+              "name": "Bandar Tasik Selatan",
+              "code": null,
+              "lat": 3.07611,
+              "long": 101.71056,
+              "aliases": [
+                "Bandar Tasik Selatan ERL",
+                "Bandar Tasik Selatan",
+                "Bandar Tasik Selatan ERL Platform"
+              ]
+            },
+            {
+              "id": "erl-putrajayacyberjaya",
+              "name": "Putrajaya & Cyberjaya",
+              "code": null,
+              "lat": 2.93152778,
+              "long": 101.67094444,
+              "aliases": [
+                "Putrajaya Sentral",
+                "Putrajaya Sentral ERL Platform",
+                "Putrajaya & Cyberjaya",
+                "Putrajaya & Cyberjaya ERL",
+                "Putrajaya & Cyberjaya ERL Platform"
+              ]
+            },
+            {
+              "id": "erl-salaktinggi",
+              "name": "Salak Tinggi",
+              "code": null,
+              "lat": 2.82545,
+              "long": 101.71307,
+              "aliases": [
+                "Salak Tinggi ERL",
+                "Salak Tinggi",
+                "Salak Tinggi ERL Platform"
+              ]
+            },
+            {
+              "id": "erl-kliat1",
+              "name": "KLIA T1",
+              "code": null,
+              "lat": 2.75473,
+              "long": 101.70464,
+              "aliases": [
+                "KLIA Terminal 1",
+                "KLIA T1",
+                "KLIA T1 ERL",
+                "KLIA T1 ERL Platform"
+              ]
+            },
+            {
+              "id": "erl-kliat2",
+              "name": "KLIA T2",
+              "code": null,
+              "lat": 2.74453,
+              "long": 101.68518,
+              "aliases": [
+                "KLIA2",
+                "KLIA Terminal 2",
+                "KLIA T2",
+                "KLIA T2 ERL",
+                "KLIA T2 ERL Platform"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "1",
+          "headsign": "Towards KL Sentral",
+          "stations": [
+            {
+              "id": "erl-kliat2",
+              "name": "KLIA T2",
+              "code": null,
+              "lat": 2.74453,
+              "long": 101.68518,
+              "aliases": [
+                "KLIA2",
+                "KLIA Terminal 2",
+                "KLIA T2",
+                "KLIA T2 ERL",
+                "KLIA T2 ERL Platform"
+              ]
+            },
+            {
+              "id": "erl-kliat1",
+              "name": "KLIA T1",
+              "code": null,
+              "lat": 2.75473,
+              "long": 101.70464,
+              "aliases": [
+                "KLIA Terminal 1",
+                "KLIA T1",
+                "KLIA T1 ERL",
+                "KLIA T1 ERL Platform"
+              ]
+            },
+            {
+              "id": "erl-salaktinggi",
+              "name": "Salak Tinggi",
+              "code": null,
+              "lat": 2.82545,
+              "long": 101.71307,
+              "aliases": [
+                "Salak Tinggi ERL",
+                "Salak Tinggi",
+                "Salak Tinggi ERL Platform"
+              ]
+            },
+            {
+              "id": "erl-putrajayacyberjaya",
+              "name": "Putrajaya & Cyberjaya",
+              "code": null,
+              "lat": 2.93152778,
+              "long": 101.67094444,
+              "aliases": [
+                "Putrajaya Sentral",
+                "Putrajaya Sentral ERL Platform",
+                "Putrajaya & Cyberjaya",
+                "Putrajaya & Cyberjaya ERL",
+                "Putrajaya & Cyberjaya ERL Platform"
+              ]
+            },
+            {
+              "id": "erl-bandartasikselatan",
+              "name": "Bandar Tasik Selatan",
+              "code": null,
+              "lat": 3.07611,
+              "long": 101.71056,
+              "aliases": [
+                "Bandar Tasik Selatan ERL",
+                "Bandar Tasik Selatan",
+                "Bandar Tasik Selatan ERL Platform"
+              ]
+            },
+            {
+              "id": "erl-klsentral",
+              "name": "KL Sentral",
+              "code": null,
+              "lat": 3.133906,
+              "long": 101.686573,
+              "aliases": [
+                "KL Sentral ERL",
+                "KL Sentral",
+                "KL Sentra",
+                "Kuala Lumpur Sentral",
+                "KL Sentral Station"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

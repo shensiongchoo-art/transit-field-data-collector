@@ -3,8 +3,9 @@
 ## Role & context
 You are building a mobile-first Progressive Web App for a solo transit data
 collector in the Klang Valley, Malaysia. The collector rides MRT/LRT/KTM/monorail
-lines and records ground-truth data (station positions, hop times, interchange
-walks, facilities, anomalies) used to validate a separate transit planner app.
+and KLIA rail services and records in-person observations (station positions, hop
+times, interchange walks, facilities, anomalies) used to compare with a separate
+transit planner app. Observations are evidence, not automatically network truth.
 Design was done by Claude; you are the builder. Do not redesign — build to this
 spec. Ask before deviating.
 
@@ -28,12 +29,20 @@ spec. Ask before deviating.
    extend — written for a future AI model or developer to continue the work) and
    `user-guide.md` (how the human collector uses it in the field, checklist style).
    Update both as you build. This is a standing requirement for all builds.
+8. **Preserve uncertainty and provenance.** Keep every raw GPS sample with its
+   reported accuracy radius, time, and capture position (train/platform/concourse/
+   entrance/outside). Never turn an on-train fix into a station centre or infer an
+   indoor walking distance from GPS. Reference values must stay distinguishable
+   from facts directly observed in the current survey.
 
 ## Data model (IndexedDB)
 
 ### sessions
-- id, started_at, ended_at, mode (route|station|bus), line_code, direction,
-  weather_note, free_note
+- id, started_at, ended_at, mode (route|station|bus), operator_id, route_id,
+  line_code, start_station, destination_station, service_date, day_type,
+  service_period, observation_context, evidence_level, free_note
+- Do not add a generic weather field. Store only a condition that materially
+  affects a specific service or walking observation.
 
 ### route_points  (Route mode — the core table)
 - id, session_id, timestamp, lat, long, gps_accuracy_m, gps_status
@@ -45,14 +54,19 @@ spec. Ask before deviating.
 - crowding (nullable): enum [empty, ok, packed]
 - note (nullable, free text)
 - photo_ids (array, nullable)
+- operator/route/destination provenance, observation_context, evidence_level,
+  gps_samples (append-only array; initial and later fixes are never overwritten)
 
 ### station_surveys  (Station mode)
 - id, session_id, timestamp, lat, long, gps_accuracy_m
 - station_name, station_code, line_codes (array)
 - platform_type: enum [elevated, at_grade, underground, half_sunken]
 - operational_status: enum [operational, closed, passthrough_only, unknown]
-- interchanges: array of { to_line, transfer_type: paid|unpaid,
-  walk_seconds (nullable), covered: bool, notes }
+- reference station identity and its provenance/evidence must be separate from
+  the observed/typed identity
+- interchanges: array of { to_route_id, transfer_type: paid|unpaid|null,
+  from_location, to_location, mobility_mode, walk_condition, path_description,
+  covered: bool|null, walk_samples[] with raw start/end/duration/exclusion, notes }
 - exits: array of { label, leads_to }
 - facilities: multi-select [lift, escalator, toilet, surau, parking, park_and_ride,
   feeder_bus, taxi_stand, bike_parking, shops, atm]
@@ -62,6 +76,11 @@ spec. Ask before deviating.
 - feeder_bus_routes (array of strings)
 - fare_gate_type (free text), first_last_train_note (free text)
 - photo_ids (array)
+- gps_samples (append-only), observation_context, evidence_level, and explicit
+  checked/not-checked flags for empty interchange/exit/facility groups
+- train_arrivals: raw timestamp samples tagged with route, destination, platform,
+  service date/day/time band/timezone and exclusion status; do not infer typical
+  frequency from one trip or one interval
 
 ### photos
 - id, session_id, timestamp, lat, long, blob (stored in IndexedDB),
@@ -83,11 +102,11 @@ spec. Ask before deviating.
   auto-persist every event).
 
 ### Route mode screen (the money screen)
-- Sticky header: line picker + direction + elapsed session time.
-- Giant primary button: **"STATION"** → captures GPS+time instantly, THEN asks
-  for station name (autocomplete from a bundled station list + recent-first;
-  free-typing always allowed). Capture must never wait on the name — GPS/time is
-  stamped at button press.
+- Sticky header: operator/route picker + destination-station list + elapsed time.
+- Giant primary button: **"STATION"** → captures GPS+time instantly and leaves an
+  editable pending name without blocking the next Doors Open/Closed tap. Show
+  expected stations as one-tap choices from the selected ordered route; free
+  typing remains available later. Capture never waits on naming or GPS.
 - Secondary row of tap buttons: Doors Open · Doors Closed · Transfer Start ·
   Transfer End · Pause/Resume.
 - Anomaly button (warning colour) → quick-pick anomaly_type.
@@ -100,20 +119,26 @@ spec. Ask before deviating.
 ### Station survey screen
 - Checklist-style form matching station_surveys schema. Multi-selects as tap
   chips, not dropdowns. Walk-timer widget: Start/Stop button pair that fills
-  walk_seconds for an interchange entry.
+  append-only walk sample for an interchange entry. Support multiple paths/runs
+  and retain excluded mistakes instead of deleting them.
 
 ### Export screen
 - Per-session and all-data export. CSV per table + combined JSON.
-- Include a data-quality summary: points captured, % with GPS, anomalies count.
+- Include a data-quality summary: points captured, % with GPS, wide/reference-only
+  GPS samples, and anomalies count.
 
 ## Bundled reference data
-- Ship a static JSON of Klang Valley stations (name, code, line, lat, long) for
+- Ship ordered route/station JSON for all in-scope Rapid Rail MRT/LRT/Monorail,
+  Klang Valley KTM Komuter, KLIA Ekspres, and KLIA Transit services. Exclude BRT/
+  bus. Generate it from current official feeds and the transit-planner catalog,
+  retaining source URLs and retrieval dates. Also ship station aliases for
   autocomplete and nearest-station suggestion ("You appear to be at: Kayu Ara —
   confirm?"). Source from public GTFS (Prasarana) or manually compiled list;
   document the source and date in setup.md. Nearest-station suggestion uses
   haversine on current GPS; ALWAYS confirmable/overridable by the user (new LRT3
-  stations may be missing or mispinned in public data — the user's typed truth
-  wins over the bundled list).
+  stations may be missing or mispinned in public data). A recorded observation
+  overrides a suggestion for that record, but does not silently redefine the
+  network-wide reference.
 
 ## Derived metrics (computed at export time, in the JSON)
 - hop_seconds between consecutive station_arrival events (exclude pause/resume
