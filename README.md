@@ -33,4 +33,4 @@ Run validation with:
 npm run check
 ```
 
-See [setup.md](setup.md) for architecture, schemas, deployment, and extension details. See [user-guide.md](user-guide.md) for the field checklist.
+See [setup.md](setup.md) for architecture, schemas, deployment, and extension details. See [user-guide.md](user-guide.md) for the field checklist, and [FIELD-METHODOLOGY.md](FIELD-METHODOLOGY.md) for observation confidence, GPS interpretation, frequency sampling, and walking-time conventions.

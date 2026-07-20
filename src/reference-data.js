@@ -13,6 +13,12 @@ const CANONICAL_ALIAS_GROUPS = Object.freeze({
     "Taman Tun Dr Ismail",
     "Taman Tun Dr. Ismail",
   ]),
+  "KL Sentral": Object.freeze([
+    "KL Sentral - Redone",
+  ]),
+  "Seksyen 7 Shah Alam": Object.freeze([
+    "Seksyen 7",
+  ]),
 });
 
 const SEARCH_ALIAS_GROUPS = Object.freeze({
@@ -155,6 +161,10 @@ function defaultStationsUrl() {
   return new URL("../stations-seed.json", import.meta.url);
 }
 
+function defaultRailReferenceUrl() {
+  return new URL("../rail-reference.json", import.meta.url);
+}
+
 /** Fetch the complete seed document and normalize only its stations collection. */
 export async function loadStationDataset(
   url = defaultStationsUrl(),
@@ -187,6 +197,175 @@ export async function loadStations(url, options) {
     ? await loadStationDataset(defaultStationsUrl(), options)
     : await loadStationDataset(url, options);
   return dataset.stations;
+}
+
+/** Load ordered MRT/LRT/KTM/ERL routes used for fast field selection. */
+export async function loadRailReference(
+  url = defaultRailReferenceUrl(),
+  { fetchImpl = globalThis.fetch } = {},
+) {
+  if (typeof fetchImpl !== "function") {
+    throw new TypeError("A Fetch API implementation is required");
+  }
+  const response = await fetchImpl(url);
+  if (!response?.ok) {
+    const status = response?.status ? ` (${response.status})` : "";
+    throw new Error(`Unable to load rail reference data${status}`);
+  }
+  const document = await response.json();
+  if (!document || !Array.isArray(document.routes) || !Array.isArray(document.operators)) {
+    throw new TypeError("Rail reference data must contain operators and routes");
+  }
+  return {
+    ...document,
+    routes: document.routes.map((route) => ({
+      ...route,
+      directions: (route.directions || []).map((direction) => ({
+        ...direction,
+        stations: normalizeStations((direction.stations || []).map((station) => ({
+          ...station,
+          codes: { [route.line_code]: station.code },
+          lines: [route.line_code],
+          source_route_id: route.id,
+        }))),
+      })),
+    })),
+  };
+}
+
+export function findRoute(reference, routeId) {
+  return reference?.routes?.find((route) => route.id === routeId) || null;
+}
+
+/** Return unique stations on a route, retaining direction-zero order. */
+export function stationsForRoute(route) {
+  const result = [];
+  const seen = new Set();
+  for (const direction of route?.directions || []) {
+    for (const station of direction.stations || []) {
+      const stationKey = searchableText(station.canonicalName || station.name);
+      if (seen.has(stationKey)) continue;
+      seen.add(stationKey);
+      result.push(station);
+    }
+  }
+  return result;
+}
+
+/** Flatten route stations into one autocomplete list and merge codes/lines. */
+export function stationsFromRailReference(reference, seedStations = []) {
+  const merged = new Map();
+  const add = (raw) => {
+    const station = raw?.canonicalName ? raw : normalizeStation(raw);
+    const stationKey = searchableText(station.canonicalName);
+    const current = merged.get(stationKey);
+    if (!current) {
+      merged.set(stationKey, { ...station, codes: { ...station.codes }, lines: [...station.lines] });
+      return;
+    }
+    for (const [line, code] of Object.entries(station.codes)) {
+      if (code !== null && code !== undefined && code !== "") current.codes[line] = code;
+      else if (!(line in current.codes)) current.codes[line] = code;
+    }
+    current.lines = uniqueText([...current.lines, ...station.lines]);
+    current.codeList = uniqueText(Object.values(current.codes));
+    current.aliases = uniqueText([...current.aliases, ...station.aliases]);
+    current.searchText = uniqueText([
+      current.canonicalName, ...current.aliases, ...current.codeList, ...current.lines,
+    ]).join(" ");
+    if (!current.coordinates && station.coordinates) {
+      current.coordinates = station.coordinates;
+      current.lat = station.coordinates.lat;
+      current.long = station.coordinates.long;
+    }
+  };
+  // Ordered rail data is the coordinate source for reference suggestions.
+  // The partial field seed follows as aliases/metadata and cannot replace it.
+  for (const route of reference?.routes || []) {
+    for (const station of stationsForRoute(route)) add(station);
+  }
+  for (const station of seedStations) add(station);
+  return [...merged.values()];
+}
+
+function stationMatchesName(station, name) {
+  const target = searchableText(canonicalizeStationName(name));
+  if (!target) return false;
+  return uniqueText([
+    station?.canonicalName,
+    station?.name,
+    station?.value,
+    ...(station?.aliases || []),
+  ]).some((candidate) =>
+    searchableText(canonicalizeStationName(candidate)) === target
+  );
+}
+
+/**
+ * Select the ordered direction that reaches the destination from the start.
+ * Endpoint selection remains deterministic when a start is not supplied.
+ */
+export function directionForDestination(route, destinationName, startName = "") {
+  const directions = route?.directions || [];
+  if (!cleanText(destinationName)) return directions[0] || null;
+
+  const endpointDirection = directions.find((direction) =>
+    stationMatchesName(direction.stations?.at(-1), destinationName)
+  );
+  if (endpointDirection) return endpointDirection;
+
+  if (cleanText(startName)) {
+    const reachable = directions
+      .map((direction) => {
+        const stations = direction.stations || [];
+        const startIndex = stations.findIndex((station) => stationMatchesName(station, startName));
+        const destinationIndex = stations.findIndex((station) =>
+          stationMatchesName(station, destinationName)
+        );
+        return { direction, startIndex, destinationIndex };
+      })
+      .filter(({ startIndex, destinationIndex }) =>
+        startIndex >= 0 && destinationIndex >= startIndex
+      )
+      .sort((left, right) =>
+        (left.destinationIndex - left.startIndex) - (right.destinationIndex - right.startIndex)
+      );
+    if (reachable.length) return reachable[0].direction;
+  }
+
+  return directions.find((direction) =>
+    direction.stations?.some((station) => stationMatchesName(station, destinationName))
+  ) || directions[0] || null;
+}
+
+/** Suggest the current/next station without preventing a free-text correction. */
+export function expectedStations(
+  route,
+  { startName = "", destinationName = "", lastStationName = "", limit = 3 } = {},
+) {
+  const direction = directionForDestination(route, destinationName, startName);
+  const stations = direction?.stations || [];
+  if (!stations.length) return [];
+  const normalizedLimit = Number.isFinite(limit)
+    ? Math.max(0, Math.trunc(limit))
+    : 3;
+  if (normalizedLimit === 0) return [];
+
+  const findIndex = (name) => stations.findIndex((station) =>
+    stationMatchesName(station, name)
+  );
+  const startIndex = findIndex(startName);
+  const lastIndex = findIndex(lastStationName);
+  const destinationIndex = findIndex(destinationName);
+  const index = lastStationName && lastIndex >= 0
+    ? lastIndex + 1
+    : Math.max(0, startIndex);
+  if (destinationIndex >= 0 && index > destinationIndex) return [];
+
+  const end = destinationIndex >= index
+    ? Math.min(index + normalizedLimit, destinationIndex + 1)
+    : index + normalizedLimit;
+  return stations.slice(index, end);
 }
 
 function recentName(value) {

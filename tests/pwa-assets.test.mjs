@@ -42,6 +42,7 @@ test("service worker's core cache covers every runtime module and reference asse
   const worker = await read("service-worker.js");
   for (const path of [
     "./index.html", "./styles.css", "./manifest.webmanifest", "./stations-seed.json",
+    "./rail-reference.json",
     "./src/app.js", "./src/db.js", "./src/geolocation.js", "./src/export.js",
     "./src/reference-data.js", "./assets/icon-192.png", "./assets/icon-512.png",
   ]) {

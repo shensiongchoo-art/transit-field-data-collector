@@ -12,18 +12,39 @@ const referenceData = await import(
 
 const {
   canonicalizeStationName,
+  directionForDestination,
+  expectedStations,
+  findRoute,
   haversineDistance,
+  loadRailReference,
   loadStationDataset,
   loadStations,
   nearestStation,
   normalizeStation,
   normalizeStations,
   searchStations,
+  stationsForRoute,
+  stationsFromRailReference,
 } = referenceData;
+
+const railReferenceDocument = JSON.parse(
+  await readFile(new URL("../rail-reference.json", import.meta.url), "utf8"),
+);
+
+async function loadBundledRailReference() {
+  return loadRailReference("/rail-reference.json", {
+    fetchImpl: async () => ({
+      ok: true,
+      json: async () => structuredClone(railReferenceDocument),
+    }),
+  });
+}
 
 test("canonicalizes known field-log aliases but retains unknown typed truth", () => {
   assert.equal(canonicalizeStationName(" TTDI "), "TTDI (Taman Tun Dr Ismail)");
   assert.equal(canonicalizeStationName("Taman Tun Dr. Ismail"), "TTDI (Taman Tun Dr Ismail)");
+  assert.equal(canonicalizeStationName("KL Sentral - Redone"), "KL Sentral");
+  assert.equal(canonicalizeStationName("Seksyen 7"), "Seksyen 7 Shah Alam");
   assert.equal(canonicalizeStationName("Kepong Sentral KTM"), "Kepong Sentral KTM");
   assert.equal(canonicalizeStationName("KTM Kepong Sentral"), "KTM Kepong Sentral");
   assert.equal(canonicalizeStationName("  New Station  Name "), "New Station Name");
@@ -144,6 +165,164 @@ test("reports useful fetch and payload errors", async () => {
     }),
     /Stations must be an array/,
   );
+});
+
+test("loadRailReference preserves metadata and normalizes ordered station entries", async () => {
+  let requestedUrl;
+  const reference = await loadRailReference("/rail-reference.json", {
+    fetchImpl: async (url) => {
+      requestedUrl = url;
+      return { ok: true, json: async () => structuredClone(railReferenceDocument) };
+    },
+  });
+
+  assert.equal(requestedUrl, "/rail-reference.json");
+  assert.equal(reference.meta.version, "2026-07-19");
+  assert.equal(reference.operators.length, 3);
+  const kajang = findRoute(reference, "rapid-kl-kg");
+  assert.equal(kajang.directions[0].stations[0].canonicalName, "Kwasa Damansara");
+  assert.equal(kajang.directions[0].stations[0].code, "KG04");
+  assert.deepEqual(kajang.directions[0].stations[0].codes, { KG: "KG04" });
+  assert.deepEqual(kajang.directions[0].stations[0].lines, ["KG"]);
+  assert.equal(kajang.directions[0].stations[0].source_route_id, "rapid-kl-kg");
+  assert.equal(
+    findRoute(reference, "rapid-kl-kj").directions[0].stations
+      .find((station) => station.id === "KJ15").canonicalName,
+    "KL Sentral",
+  );
+  assert.equal(
+    findRoute(reference, "rapid-kl-sa").directions[0].stations
+      .find((station) => station.id === "SA15").canonicalName,
+    "Seksyen 7 Shah Alam",
+  );
+
+  await assert.rejects(
+    loadRailReference("/missing.json", {
+      fetchImpl: async () => ({ ok: false, status: 503 }),
+    }),
+    /Unable to load rail reference data \(503\)/,
+  );
+  await assert.rejects(
+    loadRailReference("/invalid.json", {
+      fetchImpl: async () => ({ ok: true, json: async () => ({ routes: [] }) }),
+    }),
+    /must contain operators and routes/,
+  );
+});
+
+test("bundled rail routes retain audited coverage and reverse order", async () => {
+  const reference = await loadBundledRailReference();
+  const expectedRoutes = [
+    ["rapid-kl-ag", 18, "Ampang", "Sentul Timur"],
+    ["rapid-kl-kj", 37, "Putra Heights", "Gombak"],
+    ["rapid-kl-sp", 29, "Putra Heights", "Sentul Timur"],
+    ["rapid-kl-kg", 29, "Kwasa Damansara", "Kajang"],
+    ["rapid-kl-py", 36, "Kwasa Damansara", "Putrajaya Sentral"],
+    ["rapid-kl-sa", 20, "Bandar Utama", "Johan Setia"],
+    ["rapid-kl-mr", 11, "KL Sentral", "Titiwangsa"],
+    ["ktm-seremban", 27, "Batu Caves", "Pulau Sebang/Tampin"],
+    ["ktm-port-klang", 35, "Tanjung Malim", "Pelabuhan Klang"],
+    ["erl-klia-ekspres", 3, "KL Sentral", "KLIA T2"],
+    ["erl-klia-transit", 6, "KL Sentral", "KLIA T2"],
+  ];
+
+  assert.deepEqual(reference.routes.map((route) => route.id), expectedRoutes.map(([id]) => id));
+  for (const [routeId, stationCount, firstName, lastName] of expectedRoutes) {
+    const route = findRoute(reference, routeId);
+    assert.ok(route, `${routeId} should be present`);
+    assert.equal(route.directions.length, 2, `${routeId} direction count`);
+    const outbound = route.directions[0].stations;
+    const inbound = route.directions[1].stations;
+    assert.equal(outbound.length, stationCount, `${routeId} outbound station count`);
+    assert.equal(inbound.length, stationCount, `${routeId} inbound station count`);
+    assert.equal(outbound[0].canonicalName, firstName, `${routeId} first station`);
+    assert.equal(outbound.at(-1).canonicalName, lastName, `${routeId} last station`);
+    assert.deepEqual(
+      inbound.map((station) => station.id),
+      outbound.map((station) => station.id).reverse(),
+      `${routeId} reverse stop-id order`,
+    );
+    assert.equal(new Set(outbound.map((station) => station.id)).size, stationCount);
+    assert.equal(stationsForRoute(route).length, stationCount);
+  }
+});
+
+test("official ordered rail coordinates take precedence over partial seed coordinates", async () => {
+  const reference = await loadBundledRailReference();
+  const merged = stationsFromRailReference(reference, normalizeStations([
+    { name: "Chan Sow Lin", codes: { PY: "PY24" }, lines: ["PY"], lat: 3.2, long: 101.8 },
+  ]));
+  const station = merged.find((item) => item.canonicalName === "Chan Sow Lin");
+  const officialCoordinates = reference.routes.flatMap((route) => route.directions[0].stations)
+    .filter((item) => item.canonicalName === "Chan Sow Lin")
+    .map((item) => item.coordinates);
+  assert.ok(officialCoordinates.some((coordinates) =>
+    coordinates.lat === station.coordinates.lat && coordinates.long === station.coordinates.long
+  ));
+  assert.notDeepEqual(station.coordinates, { lat: 3.2, long: 101.8 });
+});
+
+test("directionForDestination chooses endpoints and intermediate travel direction", async () => {
+  const route = findRoute(await loadBundledRailReference(), "rapid-kl-kj");
+
+  assert.equal(directionForDestination(route, "Gombak").id, "0");
+  assert.equal(directionForDestination(route, "Putra Heights").id, "1");
+  assert.equal(directionForDestination(route, "KLCC", "Bangsar - Bank Rakyat").id, "0");
+  assert.equal(directionForDestination(route, "KLCC", "Ampang Park").id, "1");
+  assert.equal(directionForDestination(route, "Unknown destination").id, "0");
+  assert.equal(directionForDestination(null, "Gombak"), null);
+
+  const erl = findRoute(await loadBundledRailReference(), "erl-klia-transit");
+  assert.equal(directionForDestination(erl, "KLIA2", "KL Sentral").id, "0");
+});
+
+test("expectedStations advances in either direction and stops at destination", async () => {
+  const route = findRoute(await loadBundledRailReference(), "rapid-kl-kj");
+
+  assert.deepEqual(
+    expectedStations(route, {
+      startName: "Bangsar - Bank Rakyat",
+      destinationName: "KLCC",
+      limit: 3,
+    }).map((station) => station.canonicalName),
+    ["Bangsar - Bank Rakyat", "KL Sentral", "Pasar Seni"],
+  );
+  assert.deepEqual(
+    expectedStations(route, {
+      startName: "Bangsar - Bank Rakyat",
+      destinationName: "KLCC",
+      lastStationName: "Dang Wangi",
+      limit: 5,
+    }).map((station) => station.canonicalName),
+    ["Kampung Baru - CBP Coopbank Pertama", "KLCC"],
+  );
+  assert.deepEqual(
+    expectedStations(route, {
+      startName: "Ampang Park",
+      destinationName: "Pasar Seni",
+      lastStationName: "KLCC",
+      limit: 3,
+    }).map((station) => station.canonicalName),
+    ["Kampung Baru - CBP Coopbank Pertama", "Dang Wangi", "Masjid Jamek"],
+  );
+  assert.deepEqual(
+    expectedStations(route, {
+      startName: "Ampang Park",
+      destinationName: "KLCC",
+      lastStationName: "KLCC",
+    }),
+    [],
+  );
+  assert.deepEqual(
+    expectedStations(route, {
+      startName: "Bangsar - Bank Rakyat",
+      destinationName: "KLCC",
+      lastStationName: "Unrecognized field note",
+      limit: 1,
+    }).map((station) => station.canonicalName),
+    ["Bangsar - Bank Rakyat"],
+  );
+  assert.deepEqual(expectedStations(route, { limit: 0 }), []);
 });
 
 test("computes haversine distance in metres", () => {

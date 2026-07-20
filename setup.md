@@ -2,25 +2,25 @@
 
 ## Build status
 
-Version 1.0 is a dependency-free, mobile-first PWA that runs from static hosting. It implements route collection, station surveys, offline persistence, crash recovery, photo capture, CSV/JSON export, JSON restore, bundled station suggestions, and the bus-mode data stub. There is no account, backend, map, analytics service, or network runtime dependency.
+The collector is a dependency-free, mobile-first PWA that runs from static hosting. It implements route collection, station surveys, offline persistence, crash recovery, photo capture, CSV/JSON export, JSON restore, ordered rail references, and a disabled future bus-mode stub. There is no account, backend, map, analytics service, or network runtime dependency.
 
 The runtime is plain HTML, CSS, and JavaScript modules. Node.js is used only for local tests, the development server, and deterministic PNG icon generation.
 
 ## Important design decisions
 
 - Product name: **Transit Field Data Collector**, taken directly from the build prompt.
-- Capture data is committed to IndexedDB before the UI reports success. A STATION tap stamps its ISO timestamp synchronously, writes a record with the best current GPS snapshot, and only then opens the naming dialog. If the app closes during naming, the unnamed arrival remains in the resumable log.
-- A continuous geolocation watch maintains a recent fix. Every capture also starts a non-blocking fresh-position request. GPS never gates or cancels a record.
+- Capture data is committed to IndexedDB before the UI reports success. A STATION tap stamps its ISO timestamp synchronously, writes a record with the best current GPS snapshot, and leaves an editable pending row without interrupting the capture controls. If the app closes before naming, the unnamed arrival remains in the resumable log.
+- A continuous geolocation watch maintains a recent fix. Every capture also starts a non-blocking fresh-position request. Initial and later fixes are retained in `gps_samples`; GPS never gates or cancels a record.
 - The prompt omitted `gps_status` from station surveys and omitted GPS accuracy/status from photos. Both were added. Sessions also store their start-time GPS snapshot for consistent provenance.
 - The prompt required soft deletion without defining fields. Mutable records use `is_deleted`, `deleted_at`, and `updated_at`. Deleted rows are hidden from logs and metrics but remain in exports as audit tombstones.
-- Station-survey drafts are written as soon as a station session starts and autosaved after every form change. `is_complete` and `completed_at` distinguish drafts from completed checklists.
-- An interchange walk timer persists `_walk_started_at`; therefore refresh/background time is retained. `walk_seconds` is filled on Stop. Unknown `covered` values remain `null` until observed.
-- Photos keep the app position in `lat`/`long` and embedded coordinates separately in `exif_lat`/`exif_long`. Embedded GPS never overwrites the app observation. The local parser handles JPEG EXIF and scans HEIC/HEIF data for EXIF or TIFF payloads; stripped or unreadable metadata is recorded rather than treated as an error.
+- Station-survey drafts are written as soon as a station session starts. Timestamped arrivals, walk-timer actions, exclusions, and checklist chips save immediately; typed form fields use a short autosave debounce. `is_complete` and `completed_at` distinguish drafts from completed checklists.
+- An interchange walk timer persists `_walk_started_at`; therefore refresh/background time is retained. `walk_seconds` is filled on Stop and stored with physical endpoints, path, movement mode, and conditions. Unknown `covered` values remain `null` until observed.
+- Photos keep the app position in `lat`/`long` and embedded coordinates separately in `exif_lat`/`exif_long`. Embedded GPS never overwrites the app observation. The local parser handles JPEG EXIF and scans HEIC/HEIF data for EXIF or TIFF payloads; stripped or unreadable metadata is recorded rather than treated as an error. Startup resumes any EXIF analysis interrupted after the photo blob was committed.
 - Photo insertion and attachment to a route point or station survey occur in one IndexedDB transaction.
 - Crowding is sticky: the selected value applies to the next station arrival and remains selected until changed or cleared.
-- The existing reference seed is used as supplied. Free text always remains available. `TTDI` is a safe display alias; `Kepong Sentral KTM` is searchable but is not silently canonicalized because the supplied field data leaves a station-identity ambiguity.
+- `rail-reference.json` supplies ordered route/station selectors for six MRT/LRT lines, KL Monorail, two KTM Komuter lines, and two KLIA rail services. It is generated from official feeds and private planner aliases. The existing reference seed remains supplemental; free text always remains available and recorded observations override suggestions only for that record.
 - Export JSON is the lossless interchange format. Photo blobs are base64-encoded there. Photo CSV contains metadata and points to the combined JSON instead of duplicating large binary data.
-- Import is an atomic merge by record ID. Matching IDs are updated and nonmatching local rows remain. Derived metrics are ignored on import and recomputed on the next export.
+- Import is an atomic merge by record ID. The newer matching record wins, append-only GPS/arrival/photo evidence and nested interchange/exit/walk evidence are combined, local tombstones are preserved, and nonmatching local rows remain. Derived metrics are ignored on import and recomputed on the next export.
 
 ## Project layout
 
@@ -32,11 +32,13 @@ The runtime is plain HTML, CSS, and JavaScript modules. Node.js is used only for
 - `src/export.js` — derived metrics, quality summary, RFC4180 CSV, lossless JSON, restore.
 - `src/reference-data.js` — seed loading, aliases, recent-first search, haversine/nearest station.
 - `stations-seed.json` — bundled runtime station reference.
+- `rail-reference.json` — ordered operator, route, direction, and station selection reference.
 - `photo-analysis-master.csv` — field provenance only; it is not imported into capture tables.
 - `manifest.webmanifest`, `service-worker.js`, `assets/` — install/offline package.
 - `tests/` — data, geolocation, export/round-trip, and PWA asset tests.
 - `scripts/static-server.mjs` — zero-dependency local static server.
 - `scripts/generate-icons.mjs` — reproducible 192/512 PNG icon generator.
+- `scripts/build-rail-reference.py` — rebuilds the ordered rail reference from supplied GTFS ZIPs.
 
 The `*:Zone.Identifier` files are Windows download metadata. They are not runtime inputs and can be omitted from deployment.
 
@@ -69,6 +71,22 @@ When adding schema version 2, increase `DB_VERSION` in `src/db.js` and append a 
 
 ## Reference data provenance and limitations
 
+`rail-reference.json` version 2026-07-19 covers MRT Kajang/Putrajaya, LRT Ampang/Kelana Jaya/Sri Petaling/Shah Alam, KL Monorail, KTM Komuter Seremban/Port Klang, KLIA Ekspres, and KLIA Transit. Buses and BRT are deliberately excluded. This catalog drives selection only and must never replace captured names or coordinates.
+
+The committed artifact was produced by generator version 1.1.0 from these frozen inputs:
+
+- Prasarana Rapid Rail GTFS `prasarana-rapid-rail-20260719.zip`: SHA-256 `079a1b5d72cbecd923a7271468c45572d36b60d2947acb497f440d1bd4888467`.
+- KTMB GTFS `ktmb-20260719.zip`: SHA-256 `5e27971b663b8bc55239add6b213aedd73cd4bb392b9332cf799116f6c9a6138`.
+- Transit-planner `station_catalog.json`: SHA-256 `1be1792e38ad41d47bcedc76e818639ecc98eb792dfc54e737869d5540f4b04a`, planner revision `651fa4a43ec486c093997c09dc35a37b95070b28`.
+
+With those files at the recorded paths, the exact regeneration command is:
+
+```bash
+python3 scripts/build-rail-reference.py --prasarana /tmp/prasarana-rapid-rail-20260719.zip --ktmb /tmp/ktmb-20260719.zip --planner-catalog /tmp/transit-planner-reference/frontend/src/app/station_catalog.json --planner-revision 651fa4a43ec486c093997c09dc35a37b95070b28 --retrieved 2026-07-19 --generated-on 2026-07-19 --output rail-reference.json
+```
+
+The JSON metadata repeats the input hashes, generator path/version/hash, planner revision, and command. ERL has no GTFS input in this build: its station order is maintained explicitly in the generator from the official product page, which the script does not parse. ERL coordinates and enriched aliases come from the planner catalog; omitting that optional input leaves ERL coordinates null and will not reproduce the committed artifact byte-for-byte.
+
 `stations-seed.json` identifies itself as `klang-valley-stations-seed` version 0.2.1, generated 2026-07-18 from the supplied field ride and photo-EXIF analysis, with Prasarana GTFS intended as the fallback coordinate source.
 
 Current contents:
@@ -79,7 +97,7 @@ Current contents:
 - Several station-line codes remain `null`.
 - Reference-only platform notes include values outside the survey enum and are not coerced into survey answers.
 
-This is a partial Klang Valley seed, not a full network catalogue. Expand it from an official/public GTFS source or verified field observations. Record the source URL, retrieval date, license, and transformation in this section when replacing it. Preserve `null` rather than guessing coordinates or codes.
+This seed is a partial supplemental catalog, not the ordered route source. Preserve `null` rather than guessing coordinates or codes.
 
 `photo-analysis-master.csv` has 75 photo rows and four frozen GPS fixes. It contains time-of-day rather than full ISO timestamps and lacks capture IDs, sessions, accuracy, and GPS status, so it is provenance rather than re-importable application data.
 
@@ -112,7 +130,7 @@ Derived metrics are computed from nondeleted route rows at export time:
 - transfer-walk seconds from matched start/end pairs;
 - consecutive GPS dropout zones where status is not `ok`.
 
-The quality percentage means rows with finite app `lat` and `long`, across route points, station surveys, photos, and bus points in the selected scope. Status counts are also present in JSON.
+The quality percentage uses retained GPS samples across route points, station surveys, photos, and bus points in the selected scope. The summary separately counts wide/reference-only GPS samples (reported accuracy over 50 metres or unknown), and status counts remain in JSON. The 50/200 metre UI bands are collector heuristics; W3C defines the reported accuracy value itself as a 95% confidence radius.
 
 CSV cells are quoted and nested structures are JSON-encoded. User strings that begin with spreadsheet formula characters are prefixed with an apostrophe in CSV only. Combined JSON retains the exact value.
 
@@ -159,6 +177,7 @@ When releasing changed runtime files, increment `CACHE_VERSION` in `service-work
 Automated tests cover:
 
 - station normalization, safe aliases, recent-first search, null-coordinate exclusion, and haversine distance;
+- ordered rail route coverage, station order, destination-direction selection, and expected-station progression;
 - nonblocking unsupported/denied GPS and synchronous watched-fix snapshots;
 - hop/pause/transfer/dwell/dropout metrics;
 - data-quality calculations and CSV quoting/formula protection;

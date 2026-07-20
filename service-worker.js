@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "transit-field-data-collector-";
-const CACHE_VERSION = "v1";
+const CACHE_VERSION = "v2";
 const STATIC_CACHE = `${CACHE_PREFIX}${CACHE_VERSION}`;
 
 const CORE_ASSETS = [
@@ -14,6 +14,7 @@ const CORE_ASSETS = [
   "./assets/icon-512.png",
   "./assets/maskable-512.png",
   "./stations-seed.json",
+  "./rail-reference.json",
   "./src/app.js",
   "./src/db.js",
   "./src/geolocation.js",
@@ -24,6 +25,8 @@ const CORE_ASSETS = [
 // Documentation is useful offline, but a missing guide must not stop the
 // capture shell itself from installing.
 const OPTIONAL_ASSETS = [
+  "./README.md",
+  "./FIELD-METHODOLOGY.md",
   "./setup.md",
   "./user-guide.md"
 ];

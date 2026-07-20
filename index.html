@@ -65,15 +65,14 @@
             <p class="eyebrow">Route Collection</p>
             <h1 id="route-title" class="visually-hidden">Route Collection</h1>
             <div class="route-meta-controls">
-              <label>Line
-                <select id="route-line-picker">
-                  <option value="PY">PY</option><option value="KG">KG</option>
-                  <option value="SA">SA</option><option value="KTM">KTM</option>
-                  <option value="OTHER">Other</option>
-                </select>
+              <label>Route
+                <select id="route-line-picker"></select>
               </label>
-              <label>Direction
-                <input id="route-direction" placeholder="Direction">
+              <label>At / start
+                <select id="route-start-picker"></select>
+              </label>
+              <label>Towards
+                <select id="route-direction"></select>
               </label>
             </div>
           </div>
@@ -98,12 +97,22 @@
 
         <div class="capture-spacer" aria-hidden="true"></div>
         <section class="capture-pad" aria-label="Route capture controls">
+          <div class="capture-context" aria-label="Where this observation is made">
+            <span>Capturing at</span>
+            <button type="button" data-route-context="on_train">On train</button>
+            <button type="button" data-route-context="platform">Platform</button>
+            <button type="button" data-route-context="concourse">Concourse</button>
+            <button type="button" data-route-context="entrance_exit">Exit</button>
+            <button type="button" data-route-context="outside_station">Outside</button>
+            <button type="button" data-route-context="unknown">Not sure</button>
+          </div>
           <div class="crowding-control" aria-label="Crowding for the next station">
             <span>Crowding</span>
             <button type="button" data-crowding="empty">Empty</button>
             <button type="button" data-crowding="ok">OK</button>
             <button type="button" data-crowding="packed">Packed</button>
           </div>
+          <div id="expected-stations" class="expected-stations" aria-label="Expected stations"></div>
           <button id="capture-station" class="station-capture" type="button">STATION</button>
           <div class="secondary-captures">
             <button type="button" data-event="doors_open">Doors Open</button>
@@ -178,20 +187,43 @@
       <form id="session-form" method="dialog">
         <input id="session-mode" type="hidden">
         <h2 id="session-dialog-title">Start collection</h2>
-        <label>Line
-          <select id="session-line" required>
-            <option value="PY">PY · MRT Putrajaya</option>
-            <option value="KG">KG · MRT Kajang</option>
-            <option value="SA">SA · LRT Shah Alam</option>
-            <option value="KTM">KTM Komuter</option>
-            <option value="OTHER">Other / mixed</option>
+        <label>Route
+          <select id="session-line" required></select>
+        </label>
+        <label id="session-start-label">Starting at station
+          <select id="session-start" required></select>
+        </label>
+        <label id="session-direction-label">Travelling towards station
+          <select id="session-direction" required></select>
+        </label>
+        <div class="dialog-grid">
+          <label>Service day
+            <select id="session-day-type">
+              <option value="weekday">Weekday</option>
+              <option value="weekend">Weekend</option>
+              <option value="public_holiday">Public holiday</option>
+              <option value="special_service">Special service</option>
+              <option value="unknown">Not sure</option>
+            </select>
+          </label>
+          <label>Time band
+            <select id="session-service-period">
+              <option value="unknown">Not sure</option>
+              <option value="peak">Peak</option>
+              <option value="off_peak">Off-peak</option>
+              <option value="late_night">Late night</option>
+            </select>
+          </label>
+        </div>
+        <label>Starting capture position
+          <select id="session-context">
+            <option value="on_train">On train</option>
+            <option value="platform">Platform</option>
+            <option value="concourse">Concourse</option>
+            <option value="entrance_exit">Entrance / exit</option>
+            <option value="outside_station">Outside station</option>
+            <option value="unknown">Not sure</option>
           </select>
-        </label>
-        <label>Direction
-          <input id="session-direction" placeholder="e.g. Putrajaya Sentral bound">
-        </label>
-        <label>Weather note
-          <input id="session-weather" placeholder="Optional">
         </label>
         <label>Session note
           <textarea id="session-note" rows="2" placeholder="Optional"></textarea>
@@ -209,10 +241,17 @@
         <p class="capture-safe">✓ Timestamp already saved</p>
         <label for="station-name-input">Station name</label>
         <input id="station-name-input" autocomplete="off" placeholder="Type or choose; free text is allowed">
+        <label>How the name was identified
+          <select id="station-name-evidence">
+            <option value="direct_observation">Seen or heard now</option>
+            <option value="reference_only">Reference / recalled later</option>
+          </select>
+        </label>
         <div id="station-suggestions" class="station-suggestions"></div>
         <div class="dialog-actions">
           <button id="name-later" value="cancel" class="secondary-button">Later</button>
           <button id="save-station-name" value="default" class="primary-button">Save name</button>
+          <button id="save-station-photo" value="photo" class="primary-button">Save + photo</button>
         </div>
       </form>
     </dialog>
@@ -237,7 +276,13 @@
       <form id="edit-form" method="dialog">
         <h2>Edit log entry</h2>
         <input id="edit-id" type="hidden">
-        <label>Station name <input id="edit-station-name"></label>
+        <label id="edit-station-name-label">Station name <input id="edit-station-name"></label>
+        <label id="edit-identity-evidence-label">How the name was identified
+          <select id="edit-identity-evidence">
+            <option value="direct_observation">Seen or heard now</option>
+            <option value="reference_only">Reference / recalled later</option>
+          </select>
+        </label>
         <label>Note <textarea id="edit-note" rows="3"></textarea></label>
         <div class="dialog-actions split-actions">
           <button id="delete-entry" type="button" class="danger-button">Delete</button>

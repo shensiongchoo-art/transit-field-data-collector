@@ -170,6 +170,24 @@ test("soft delete retains an audit tombstone", async () => {
   assert.equal(record.deleted_at, "2026-07-18T11:02:00Z");
 });
 
+test("record updates are synchronous read-modify-write operations", async () => {
+  await db.putRecord("route_points", { id: "atomic-update", station_name: null, gps_samples: [] });
+  await db.updateRecord("route_points", "atomic-update", (record) => ({
+    ...record,
+    station_name: "KL Sentral",
+    gps_samples: [...record.gps_samples, { id: "fix-1" }],
+  }));
+  assert.deepEqual(await db.getRecord("route_points", "atomic-update"), {
+    id: "atomic-update",
+    station_name: "KL Sentral",
+    gps_samples: [{ id: "fix-1" }],
+  });
+  await assert.rejects(
+    db.updateRecord("route_points", "atomic-update", async (record) => record),
+    /must return an object synchronously/,
+  );
+});
+
 test("photo and parent attachment commit together", async () => {
   await db.putRecord("route_points", { id: "station", session_id: "newer", photo_ids: [], is_deleted: false });
   const parent = await db.putPhotoWithLink({ id: "photo", session_id: "newer", blob: new Blob(["x"]) }, "route_points", "station");
@@ -187,4 +205,162 @@ test("import merges all stores and readAllData returns complete tables", async (
   assert.equal(data.sessions.some((row) => row.id === "imported"), true);
   assert.equal(data.route_points.some((row) => row.id === "imported-point"), true);
   assert.deepEqual(Object.keys(data), db.STORE_NAMES);
+});
+
+test("merge import protects newer local fields and unions append-only evidence", async () => {
+  await db.putRecord("station_surveys", {
+    id: "merge-survey",
+    session_id: "newer",
+    updated_at: "2026-07-18T12:10:00Z",
+    note: "newer local note",
+    gps_samples: [
+      { id: "gps-local", gps_status: "ok" },
+      { id: "gps-shared", gps_status: "ok" },
+    ],
+    train_arrivals: [
+      { id: "arrival-local", is_excluded: false },
+      { id: "arrival-shared", is_excluded: true },
+    ],
+    photo_ids: ["photo-local", "photo-shared"],
+    interchanges: [{
+      id: "interchange-shared",
+      notes: "newer local path",
+      walk_samples: [
+        { id: "walk-local", seconds: 70 },
+        { id: "walk-shared", seconds: 80 },
+      ],
+    }],
+    exits: [{ id: "exit-local", label: "A" }],
+  });
+
+  await db.importRecords({
+    station_surveys: [{
+      id: "merge-survey",
+      session_id: "newer",
+      updated_at: "2026-07-18T12:00:00Z",
+      note: "older imported note",
+      legacy_only_field: "preserved for forward compatibility",
+      gps_samples: [
+        { id: "gps-imported", gps_status: "stale" },
+        { id: "gps-shared", gps_status: "denied" },
+      ],
+      train_arrivals: [
+        { id: "arrival-imported", is_excluded: false },
+        { id: "arrival-shared", is_excluded: false },
+      ],
+      photo_ids: ["photo-imported", "photo-shared"],
+      interchanges: [
+        {
+          id: "interchange-shared",
+          notes: "older imported path",
+          walk_samples: [
+            { id: "walk-imported", seconds: 90 },
+            { id: "walk-shared", seconds: 100 },
+          ],
+        },
+        { id: "interchange-imported", notes: "import-only path", walk_samples: [] },
+      ],
+      exits: [{ id: "exit-imported", label: "B" }],
+    }],
+  });
+
+  const merged = await db.getRecord("station_surveys", "merge-survey");
+  assert.equal(merged.note, "newer local note");
+  assert.equal(merged.legacy_only_field, "preserved for forward compatibility");
+  assert.deepEqual(merged.gps_samples.map((sample) => sample.id), [
+    "gps-local", "gps-shared", "gps-imported",
+  ]);
+  assert.equal(merged.gps_samples.find((sample) => sample.id === "gps-shared").gps_status, "ok");
+  assert.deepEqual(merged.train_arrivals.map((arrival) => arrival.id), [
+    "arrival-local", "arrival-shared", "arrival-imported",
+  ]);
+  assert.equal(merged.train_arrivals.find((arrival) => arrival.id === "arrival-shared").is_excluded, true);
+  assert.deepEqual(merged.photo_ids, ["photo-local", "photo-shared", "photo-imported"]);
+  assert.deepEqual(merged.interchanges.map((item) => item.id), [
+    "interchange-shared", "interchange-imported",
+  ]);
+  assert.equal(merged.interchanges[0].notes, "newer local path");
+  assert.deepEqual(merged.interchanges[0].walk_samples.map((sample) => sample.id), [
+    "walk-local", "walk-shared", "walk-imported",
+  ]);
+  assert.equal(merged.interchanges[0].walk_samples[1].seconds, 80);
+  assert.deepEqual(merged.exits.map((item) => item.id), ["exit-local", "exit-imported"]);
+});
+
+test("merge import accepts newer fields while retaining local append-only evidence", async () => {
+  await db.putRecord("route_points", {
+    id: "newer-import",
+    updated_at: "2026-07-18T12:00:00Z",
+    note: "older local note",
+    gps_samples: [{ id: "gps-local" }],
+    photo_ids: ["photo-local"],
+  });
+
+  await db.importRecords({
+    route_points: [{
+      id: "newer-import",
+      updated_at: "2026-07-18T12:10:00Z",
+      note: "newer imported note",
+      gps_samples: [{ id: "gps-imported" }],
+      photo_ids: ["photo-imported"],
+    }],
+  });
+
+  const merged = await db.getRecord("route_points", "newer-import");
+  assert.equal(merged.note, "newer imported note");
+  assert.deepEqual(merged.gps_samples.map((sample) => sample.id), ["gps-imported", "gps-local"]);
+  assert.deepEqual(merged.photo_ids, ["photo-imported", "photo-local"]);
+});
+
+test("merge import never resurrects a local tombstone", async () => {
+  await db.putRecord("route_points", {
+    id: "deleted-point",
+    updated_at: "2026-07-18T12:00:00Z",
+    is_deleted: true,
+    deleted_at: "2026-07-18T12:00:00Z",
+    note: "deleted locally",
+    gps_samples: [{ id: "deleted-gps" }],
+  });
+
+  await db.importRecords({
+    route_points: [{
+      id: "deleted-point",
+      updated_at: "2026-07-18T12:20:00Z",
+      is_deleted: false,
+      deleted_at: null,
+      note: "newer live import",
+      gps_samples: [{ id: "imported-gps" }],
+    }],
+  });
+
+  const merged = await db.getRecord("route_points", "deleted-point");
+  assert.equal(merged.is_deleted, true);
+  assert.equal(merged.deleted_at, "2026-07-18T12:00:00Z");
+  assert.equal(merged.note, "deleted locally");
+  assert.deepEqual(merged.gps_samples.map((sample) => sample.id), ["deleted-gps", "imported-gps"]);
+});
+
+test("replace import still clears stores and uses imported records verbatim", async () => {
+  await db.putRecord("sessions", { id: "replace-old", updated_at: "2026-07-18T13:00:00Z" });
+  await db.putRecord("route_points", {
+    id: "replace-point",
+    updated_at: "2026-07-18T13:00:00Z",
+    gps_samples: [{ id: "local-only" }],
+  });
+
+  const replacement = {
+    id: "replace-point",
+    updated_at: "2026-07-18T12:00:00Z",
+    gps_samples: [{ id: "import-only" }],
+  };
+  await db.importRecords({
+    sessions: [{ id: "replace-new", updated_at: "2026-07-18T12:00:00Z" }],
+    route_points: [replacement],
+  }, { replace: true });
+
+  assert.equal(await db.getRecord("sessions", "replace-old"), undefined);
+  assert.deepEqual(await db.getRecord("sessions", "replace-new"), {
+    id: "replace-new", updated_at: "2026-07-18T12:00:00Z",
+  });
+  assert.deepEqual(await db.getRecord("route_points", "replace-point"), replacement);
 });

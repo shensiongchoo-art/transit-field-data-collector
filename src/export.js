@@ -1,7 +1,7 @@
 import { STORE_NAMES } from "./db.js";
 
 export const EXPORT_FORMAT = "transit-field-data-collector-export";
-export const EXPORT_SCHEMA_VERSION = 1;
+export const EXPORT_SCHEMA_VERSION = 2;
 
 function asTime(value) {
   const time = Date.parse(value);
@@ -16,7 +16,18 @@ export function sortCaptureRecords(records) {
   });
 }
 
-function pairEvents(records, startType, endType) {
+function sameCaptureContext(start, end) {
+  for (const [left, right] of [
+    [start.route_id || start.line_code, end.route_id || end.line_code],
+    [start.destination_station, end.destination_station],
+    [start.station_name || start.reference_station_name, end.station_name || end.reference_station_name],
+  ]) {
+    if (left && right && left !== right) return false;
+  }
+  return true;
+}
+
+function pairEvents(records, startType, endType, { matchContext = false } = {}) {
   const pairs = [];
   let openEvent = null;
 
@@ -26,6 +37,7 @@ function pairEvents(records, startType, endType) {
       continue;
     }
     if (event.event_type !== endType || !openEvent) continue;
+    if (matchContext && !sameCaptureContext(openEvent, event)) continue;
 
     const startedAt = asTime(openEvent.timestamp);
     const endedAt = asTime(event.timestamp);
@@ -77,18 +89,50 @@ function publicPair(pair) {
   return result;
 }
 
+function unclosedInterval(records, startType, endType, endMs) {
+  let openEvent = null;
+  for (const event of records) {
+    if (event.event_type === startType && !openEvent) {
+      openEvent = event;
+    } else if (event.event_type === endType && openEvent) {
+      openEvent = null;
+    }
+  }
+  const startedAt = asTime(openEvent?.timestamp);
+  if (startedAt === null || endMs === null || endMs <= startedAt) return null;
+  return { start_ms: startedAt, end_ms: endMs };
+}
+
 export function deriveRouteMetrics(routePoints) {
   const records = sortCaptureRecords(routePoints.filter((record) => !record.is_deleted));
   const pauses = pairEvents(records, "pause", "resume");
   const transfers = pairEvents(records, "transfer_walk_start", "transfer_walk_end");
-  const dwells = pairEvents(records, "doors_open", "doors_closed");
+  const dwells = pairEvents(records, "doors_open", "doors_closed", { matchContext: true });
+  const finalRecordMs = records.reduce((latest, record) => {
+    const time = asTime(record.timestamp);
+    return time === null ? latest : Math.max(latest ?? time, time);
+  }, null);
   const excludedIntervals = [...pauses, ...transfers];
+  for (const interval of [
+    unclosedInterval(records, "pause", "resume", finalRecordMs),
+    unclosedInterval(records, "transfer_walk_start", "transfer_walk_end", finalRecordMs),
+  ]) {
+    if (interval) excludedIntervals.push(interval);
+  }
   const arrivals = records.filter((record) => record.event_type === "station_arrival");
   const hops = [];
 
   for (let index = 1; index < arrivals.length; index += 1) {
     const previous = arrivals[index - 1];
     const current = arrivals[index];
+    const previousRoute = previous.route_id || previous.line_code;
+    const currentRoute = current.route_id || current.line_code;
+    if (previousRoute && currentRoute && previousRoute !== currentRoute) continue;
+    if (
+      previous.destination_station
+      && current.destination_station
+      && previous.destination_station !== current.destination_station
+    ) continue;
     const startedAt = asTime(previous.timestamp);
     const endedAt = asTime(current.timestamp);
     if (startedAt === null || endedAt === null || endedAt < startedAt) continue;
@@ -144,13 +188,22 @@ export function summarizeQuality(data, sessionId = null) {
     ),
   );
   const statusCounts = {};
-  for (const point of points) {
+  const gpsEvidence = points.flatMap((point) =>
+    Array.isArray(point.gps_samples) && point.gps_samples.length ? point.gps_samples : [point]
+  );
+  for (const point of gpsEvidence) {
     const status = point.gps_status || "unknown";
     statusCounts[status] = (statusCounts[status] || 0) + 1;
   }
-  const withGps = points.filter(
+  const withGps = gpsEvidence.filter(
     (point) => Number.isFinite(point.lat) && Number.isFinite(point.long),
   ).length;
+  const referenceOnlyGps = gpsEvidence.filter((point) => {
+    if (!Number.isFinite(point.lat) || !Number.isFinite(point.long)) return false;
+    if (point.gps_reference_only === true) return true;
+    if (point.gps_status && point.gps_status !== "ok") return true;
+    return !Number.isFinite(point.gps_accuracy_m) || point.gps_accuracy_m > 50;
+  }).length;
   const anomalies = (data.route_points || []).filter(
     (record) =>
       !record.is_deleted &&
@@ -160,8 +213,10 @@ export function summarizeQuality(data, sessionId = null) {
 
   return {
     points_captured: points.length,
+    gps_samples: gpsEvidence.length,
     points_with_gps: withGps,
-    gps_percent: points.length ? Math.round((withGps / points.length) * 1000) / 10 : 0,
+    gps_percent: gpsEvidence.length ? Math.round((withGps / gpsEvidence.length) * 1000) / 10 : 0,
+    gps_reference_only_count: referenceOnlyGps,
     gps_status_counts: statusCounts,
     anomalies_count: anomalies,
   };
