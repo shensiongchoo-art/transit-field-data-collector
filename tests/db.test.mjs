@@ -86,6 +86,10 @@ class FakeStore {
     });
   }
 
+  delete(id) {
+    return this.transaction.request(() => this.data.records.delete(id));
+  }
+
   getAll() {
     return this.transaction.request(() => [...this.data.records.values()].map((record) => structuredClone(record)));
   }
@@ -168,6 +172,45 @@ test("soft delete retains an audit tombstone", async () => {
   const record = await db.getRecord("route_points", "point");
   assert.equal(record.is_deleted, true);
   assert.equal(record.deleted_at, "2026-07-18T11:02:00Z");
+});
+
+test("removing an unfinished session atomically cascades to every child store", async () => {
+  await db.putRecord("sessions", { id: "discard-me", started_at: "2026-07-18T13:00:00Z", ended_at: null });
+  await db.putRecord("sessions", { id: "keep-me", started_at: "2026-07-18T13:10:00Z", ended_at: null });
+  for (const storeName of db.STORE_NAMES.filter((name) => name !== "sessions")) {
+    const discarded = { id: `discard-${storeName}`, session_id: "discard-me" };
+    if (storeName === "photos") discarded.blob = new Blob(["photo"]);
+    await db.putRecord(storeName, discarded);
+    await db.putRecord(storeName, { id: `keep-${storeName}`, session_id: "keep-me" });
+  }
+
+  const result = await db.deleteUnfinishedSession("discard-me");
+  assert.equal(result.total_records, 5);
+  assert.equal(await db.getRecord("sessions", "discard-me"), undefined);
+  assert.ok(await db.getRecord("sessions", "keep-me"));
+  for (const storeName of db.STORE_NAMES.filter((name) => name !== "sessions")) {
+    assert.equal((await db.getRecordsBySession(storeName, "discard-me")).length, 0);
+    assert.equal((await db.getRecordsBySession(storeName, "keep-me")).length, 1);
+  }
+});
+
+test("only live unfinished sessions can be removed", async () => {
+  await db.putRecord("sessions", {
+    id: "completed-session",
+    started_at: "2026-07-18T14:00:00Z",
+    ended_at: "2026-07-18T14:30:00Z",
+  });
+  await assert.rejects(db.deleteUnfinishedSession("completed-session"), /Completed sessions/);
+  await db.putRecord("sessions", {
+    id: "already-removed-session",
+    started_at: "2026-07-18T14:45:00Z",
+    ended_at: null,
+    is_deleted: true,
+  });
+  await assert.rejects(db.deleteUnfinishedSession("already-removed-session"), /already been removed/);
+  await assert.rejects(db.deleteUnfinishedSession("missing-session"), /not found/);
+  assert.ok(await db.getRecord("sessions", "completed-session"));
+  assert.ok(await db.getRecord("sessions", "already-removed-session"));
 });
 
 test("record updates are synchronous read-modify-write operations", async () => {

@@ -1,4 +1,5 @@
 import {
+  deleteUnfinishedSession,
   getAllRecords,
   getOpenSessions,
   getRecord,
@@ -11,7 +12,7 @@ import {
   softDeleteRecord,
   updateRecord,
 } from "./db.js";
-import { createGeolocationTracker } from "./geolocation.js";
+import { createGeolocationTracker, locationAccuracyBand } from "./geolocation.js";
 import {
   buildExportPayload,
   createExportFiles,
@@ -64,6 +65,189 @@ const OBSERVATION_CONTEXT_LABELS = Object.freeze({
   unknown: "Not sure",
 });
 
+const SURVEY_HELP = Object.freeze({
+  observation_context: {
+    title: "Capturing at",
+    purpose: "Where you and the device were when this observation was made. It does not describe an estimated station centre.",
+    example: "Choose Platform while standing beside the Platform 1 sign.",
+  },
+  evidence_level: {
+    title: "Evidence",
+    purpose: "The default evidence basis for checklist answers that do not have their own evidence control. Seen now is direct field observation; Reference only is unverified source material; Not observed means no evidence was collected. Location samples keep their browser-reported radius, but the provider is not exposed.",
+    example: "A facility copied from a directory but not visited is Reference only.",
+  },
+  gps_samples: {
+    title: "Location samples",
+    purpose: "Saves a separate position reading with its time, capture context and browser-reported 95% accuracy radius. It is not treated as the station centre, and the provider is not exposed.",
+    example: "Capture one sample on the platform and another at Exit A.",
+  },
+  train_arrivals: {
+    title: "Train arrived now",
+    purpose: "Tap once when each comparable train reaches your observation point. The raw times are retained for service-frequency analysis.",
+    example: "Tap as a Kajang-bound train reaches Platform 1; exclude an out-of-service train.",
+  },
+  service_destination: {
+    title: "Train travelling towards",
+    purpose: "Choose the destination shown on the train or platform display. Use the same destination for comparable arrival samples.",
+    example: "Kajang.",
+  },
+  service_platform_location: {
+    title: "Platform / observation point",
+    purpose: "Describes exactly where you waited so another sample can use the same place.",
+    example: "Platform 1, marker A.",
+  },
+  service_observation_period: {
+    title: "Current time band",
+    purpose: "Peak is your consistently defined rush-hour window; Off-peak is outside it; Late night is near service end. Choose Not sure instead of guessing.",
+    example: "Peak for a weekday morning sample collected using the same defined window.",
+  },
+  identity_evidence_level: {
+    title: "How the station identity was obtained",
+    purpose: "Name/code seen now means every retained name, code and line value was confirmed on site during this visit. Remove any unverified prefilled value first. Reference label only means the app or another source supplied the identity and you did not fully verify it.",
+    example: "A photo of ‘Pasar Seni KJ14/KG16’ is seen now; an unseen prefilled Muzium Negara label is reference only.",
+  },
+  station_name: {
+    title: "Station name",
+    purpose: "Keep the suggested spelling when Reference label only is selected, or enter the official spelling you observed and choose Name/code seen now. Free text is allowed when the reference is wrong.",
+    example: "Pasar Seni, marked seen now only after confirming the sign.",
+  },
+  station_code: {
+    title: "Station code",
+    purpose: "Keep a suggested code as reference-only, or enter it exactly as displayed and mark the identity seen now. Leave it blank when neither a reference nor observation supplies one.",
+    example: "KG16, with the identity evidence showing whether it was observed or only suggested.",
+  },
+  line_codes: {
+    title: "Lines",
+    purpose: "Retain reference-suggested lines under Reference label only, or select the lines confirmed on station signs and mark the identity seen now. Do not turn a suggestion into a direct observation.",
+    example: "KJ and KG at Pasar Seni, with the identity evidence recording how they were obtained.",
+  },
+  platform_type: {
+    title: "Platform type",
+    purpose: "Choose Not recorded instead of guessing. Otherwise classify the selected route’s observed platform, not the entire interchange. Elevated is above surrounding ground; At grade is roughly ground level; Underground is fully below ground and enclosed; Half-sunken is below ground in an open or partly covered cutting.",
+    example: "A platform below road level with daylight and open sky is Half-sunken.",
+  },
+  operational_status: {
+    title: "Operational status",
+    purpose: "Answer for the selected route and observed platform, not every service at the interchange. Operational allows normal boarding. Closed is not serving passengers. Pass-through only means trains traverse without passenger boarding. Unknown means you could not verify the status.",
+    example: "Choose Pass-through only when trains cross the station without stopping.",
+  },
+  interchanges_checked: {
+    title: "Interchange area checked",
+    purpose: "Not checked means missing entries must not be read as ‘none’. Area checked means you deliberately inspected the relevant signs, concourse and available paths and recorded what you found.",
+    example: "Leave Not checked if you saw one connection while rushing to a train but did not inspect the area.",
+  },
+  interchange_to_route: {
+    title: "To route",
+    purpose: "Add one interchange entry for each rail route reachable by this physical transfer path.",
+    example: "MRT Kajang Line to LRT Kelana Jaya Line.",
+  },
+  interchange_from_location: {
+    title: "From location",
+    purpose: "The reproducible physical landmark where this transfer walk starts.",
+    example: "KG northbound platform lift door.",
+  },
+  interchange_to_location: {
+    title: "To location",
+    purpose: "The reproducible physical landmark where this transfer walk ends.",
+    example: "KJ platform marker 3.",
+  },
+  interchange_transfer_type: {
+    title: "Transfer type",
+    purpose: "Choose Not recorded if the fare boundary was not verified. Inside paid area means no exit and re-entry through fare gates. Exit and re-enter means the route crosses into a public area and through another gate.",
+    example: "A connecting concourse without tapping out is Inside paid area.",
+  },
+  interchange_covered: {
+    title: "Fully sheltered path",
+    purpose: "Yes means the entire recorded walking route is protected by a continuous roof or building. No means any meaningful segment is open to the sky. Unknown means it was not verified.",
+    example: "A 20-metre uncovered pavement segment makes the answer No.",
+  },
+  interchange_mobility_mode: {
+    title: "Movement used",
+    purpose: "Record how you travelled this particular path: level walking, stairs, escalator, lift or a mixture.",
+    example: "Choose Mixed for a lift followed by a level corridor.",
+  },
+  interchange_walk_condition: {
+    title: "Conditions",
+    purpose: "Normal means no notable delay; Crowded means passenger density materially affected the walk; Wet / slippery describes the path surface; Works / closure means construction or a closed path segment affected this walk; Wayfinding / detour means signs or routing changed the path. This is not the station’s operational status.",
+    example: "Choose Wayfinding / detour when temporary signs route you around construction.",
+  },
+  interchange_walk_timer: {
+    title: "Walk timer",
+    purpose: "Start and stop at the stated physical landmarks. Reuse those endpoints for comparable repeat samples.",
+    example: "Start at the platform lift door and stop at the destination platform marker.",
+  },
+  interchange_path_description: {
+    title: "Path taken",
+    purpose: "Describe signs, turns, gates, lifts and landmarks so the route can be reproduced.",
+    example: "Follow ‘Kelana Jaya Line’, pass two gates, then use Lift L2.",
+  },
+  interchange_notes: {
+    title: "Interchange notes",
+    purpose: "Record relevant details not captured above, especially waits, obstructions or accessibility constraints.",
+    example: "Included a 35-second wait for the lift.",
+  },
+  exits_checked: {
+    title: "Exit area checked",
+    purpose: "Area checked means you deliberately reviewed station directories, signs and the accessible concourse. Leave Not checked after only a partial inspection.",
+    example: "Do not mark checked after noticing only Exit A on the way to your train.",
+  },
+  exit_label: {
+    title: "Exit label",
+    purpose: "Add one record per officially signed public station exit and copy its identifier exactly. Do not record fare gates or unsigned doorways as exits.",
+    example: "A, B2 or Pintu C.",
+  },
+  exit_leads_to: {
+    title: "Leads to",
+    purpose: "Record the road, building, bus area or landmark directly indicated by signage or verified outside.",
+    example: "Jalan Ampang / Avenue K.",
+  },
+  facilities_checked: {
+    title: "Facility checklist completed",
+    purpose: "Not checked means blank facilities are missing data. Checklist completed means you deliberately checked every listed category in the surveyed area.",
+    example: "Leave Not checked if you only confirmed a toilet and lift.",
+  },
+  facilities: {
+    title: "Facilities",
+    purpose: "Select only facilities confirmed present. Parking is general station parking; Park & Ride is a formally designated interchange facility.",
+    example: "Select Feeder bus after seeing its stop or station signage.",
+  },
+  facility_condition_notes: {
+    title: "Facility condition notes",
+    purpose: "Describe the facility’s location, availability, closure or defects.",
+    example: "Toilet at concourse level closed for maintenance.",
+  },
+  lift_working: {
+    title: "Lift working",
+    purpose: "Answer for the specific lift or accessible path you checked. Yes means it operated; No means it was unavailable; Unknown means it was not tested.",
+    example: "No — platform-to-concourse lift displayed ‘Out of service’.",
+  },
+  level_boarding: {
+    title: "Level boarding",
+    purpose: "Whether train floor and platform were approximately level enough to avoid a vertical step. This does not mean there was no horizontal gap.",
+    example: "Choose No when boarding requires a noticeable step up.",
+  },
+  platform_gap_note: {
+    title: "Platform gap note",
+    purpose: "Describe the observed horizontal or vertical gap, its location and any boarding aid without inventing a measurement.",
+    example: "Noticeable horizontal gap at the first carriage; portable ramp available.",
+  },
+  feeder_bus_routes: {
+    title: "Feeder bus routes",
+    purpose: "Record route numbers directly seen on station or stop signage. Bus journey collection remains outside this app’s current scope.",
+    example: "T850, T851.",
+  },
+  fare_gate_type: {
+    title: "Fare gate type",
+    purpose: "Describe the observed gate arrangement or access method.",
+    example: "Flap gates with one wide accessible gate; Touch ’n Go/token readers.",
+  },
+  first_last_train_note: {
+    title: "First / last train note",
+    purpose: "Record the exact direction, time and source visible on site. Do not infer a full timetable from one sign.",
+    example: "Sign states ‘Last train towards Kajang 23:48’.",
+  },
+});
+
 const state = {
   view: "home",
   session: null,
@@ -87,7 +271,12 @@ const state = {
   surveySaveTimer: null,
   routePhotoCapture: null,
   surveyPhotoCapture: null,
+  surveyOpenUiKeys: new Set(),
   downloadUrls: [],
+  previewUrls: [],
+  previewData: null,
+  dataTab: "preview",
+  locationIndicatorTimer: null,
 };
 
 let toastTimer;
@@ -170,10 +359,14 @@ function baseCaptureRecord(sessionId, timestamp = nowIso()) {
   };
 }
 
-function gpsQuality(record) {
-  const samples = Array.isArray(record?.gps_samples) && record.gps_samples.length
+function locationSamples(record) {
+  return Array.isArray(record?.gps_samples) && record.gps_samples.length
     ? record.gps_samples
     : [record];
+}
+
+function gpsQuality(record) {
+  const samples = locationSamples(record);
   const usable = samples
     .filter((sample) => sample?.gps_status === "ok" && Number.isFinite(sample.lat) && Number.isFinite(sample.long))
     .sort((left, right) => {
@@ -185,20 +378,32 @@ function gpsQuality(record) {
     || [...samples].reverse().find((sample) => Number.isFinite(sample?.lat) && Number.isFinite(sample?.long))
     || samples.at(-1);
   if (!Number.isFinite(candidate?.lat) || !Number.isFinite(candidate?.long)) {
-    return { level: "missing", label: "GPS unavailable", referenceOnly: true };
+    return { level: "missing", label: "Location unavailable", referenceOnly: true, candidate, sampleCount: samples.length };
   }
   const accuracy = Number.isFinite(candidate.gps_accuracy_m) ? candidate.gps_accuracy_m : null;
   if (candidate.gps_status && candidate.gps_status !== "ok") {
     return {
       level: "wide",
-      label: accuracy !== null ? `Stale GPS ±${Math.round(accuracy)} m` : "Stale GPS",
+      label: accuracy !== null ? `Stale · ${Math.round(accuracy)} m radius` : "Location stale",
       referenceOnly: true,
+      accuracy,
+      candidate,
+      sampleCount: samples.length,
     };
   }
-  if (accuracy === null) return { level: "unknown", label: "GPS radius unknown", referenceOnly: true };
-  if (accuracy <= 50) return { level: "usable", label: `GPS ±${Math.round(accuracy)} m`, referenceOnly: false };
-  if (accuracy <= 200) return { level: "wide", label: `Wide GPS ±${Math.round(accuracy)} m`, referenceOnly: true };
-  return { level: "very-wide", label: `Reference GPS ±${Math.round(accuracy)} m`, referenceOnly: true };
+  const band = locationAccuracyBand(accuracy);
+  if (band === "unknown") return {
+    level: "unknown", label: "Location radius unknown", referenceOnly: true, accuracy, candidate, sampleCount: samples.length,
+  };
+  if (band === "narrow") return {
+    level: "usable", label: `Narrow · ${Math.round(accuracy)} m radius`, referenceOnly: false, accuracy, candidate, sampleCount: samples.length,
+  };
+  if (band === "wide") return {
+    level: "wide", label: `Wide · ${Math.round(accuracy)} m radius`, referenceOnly: true, accuracy, candidate, sampleCount: samples.length,
+  };
+  return {
+    level: "very-wide", label: `Very wide · ${Math.round(accuracy)} m radius`, referenceOnly: true, accuracy, candidate, sampleCount: samples.length,
+  };
 }
 
 function routeById(routeId = state.session?.route_id) {
@@ -250,19 +455,32 @@ function showView(name) {
 }
 
 const geoTracker = createGeolocationTracker({
-  onChange({ status, message, lastFix }) {
-    const indicator = $("#gps-indicator");
-    const accuracy = Number.isFinite(lastFix?.gps_accuracy_m) ? lastFix.gps_accuracy_m : null;
-    indicator.textContent = status === "ok" && accuracy !== null
-      ? `GPS ±${Math.round(accuracy)}m`
-      : status === "ok" ? "GPS ✓" : message.replace("GPS ", "GPS ");
-    indicator.title = status === "ok" && accuracy !== null
-      ? `${message}; reported 95% confidence radius ±${Math.round(accuracy)} metres`
-      : message;
-    indicator.className = `status-pill status-${status}`;
+  onChange() {
+    renderLocationIndicator();
     if (state.view === "route") renderNearestSuggestion();
   },
 });
+
+function renderLocationIndicator() {
+  const indicator = $("#gps-indicator");
+  const snapshot = geoTracker.snapshot(nowIso());
+  const quality = gpsQuality(snapshot);
+  const fixAgeSeconds = geoTracker.lastFix
+    ? Math.max(0, Math.round((Date.now() - geoTracker.lastFix.captured_at_ms) / 1000))
+    : null;
+  const isFresh = snapshot.gps_status === "ok";
+  indicator.textContent = Number.isFinite(quality.accuracy)
+    ? `Location ${Math.round(quality.accuracy)}m${quality.level === "wide" ? " wide" : quality.level === "very-wide" ? " very wide" : isFresh ? "" : " stale"}`
+    : Number.isFinite(quality.candidate?.lat) && Number.isFinite(quality.candidate?.long)
+      ? quality.label
+      : geoTracker.describeStatus(snapshot.gps_status);
+  indicator.setAttribute("aria-label", `${indicator.textContent}. Open location accuracy explanation.`);
+  indicator.className = `status-pill ${isFresh && quality.level === "usable" ? "status-ok" : isFresh ? "status-stale" : `status-${snapshot.gps_status}`}`;
+  indicator.title = "Open location accuracy explanation";
+  $("#location-dialog-status").textContent = Number.isFinite(quality.accuracy)
+    ? `${quality.label}. Fix age: ${fixAgeSeconds} seconds. Source: not exposed by browser.`
+    : `${quality.label}. Source: not exposed by browser.`;
+}
 
 async function refreshGpsForRecord(storeName, id) {
   const fresh = await geoTracker.requestFreshFix();
@@ -309,7 +527,7 @@ async function refreshGpsForRecord(storeName, id) {
       });
     }
   } catch (error) {
-    console.warn("Late GPS update could not be saved", error);
+    console.warn("Late location update could not be saved", error);
   }
 }
 
@@ -336,6 +554,8 @@ async function init() {
   }
 
   geoTracker.start();
+  clearInterval(state.locationIndicatorTimer);
+  state.locationIndicatorTimer = setInterval(renderLocationIndicator, 5_000);
   registerServiceWorker();
   requestDurableStorage();
   await refreshRecentStationNames();
@@ -381,8 +601,15 @@ async function refreshRecentStationNames() {
 async function renderHome() {
   showView("home");
   state.session = null;
+  state.routePoints = [];
+  state.routeCaptureReservations = [];
+  state.lastActionId = null;
+  state.survey = null;
   clearInterval(state.elapsedTimer);
   clearInterval(state.surveyTimer);
+  clearTimeout(state.surveySaveTimer);
+  clearPreviewUrls();
+  state.previewData = null;
   const openSessions = await getOpenSessions();
   const resumeSection = $("#resume-section");
   const resumeList = $("#resume-list");
@@ -393,9 +620,32 @@ async function renderHome() {
         <strong>${escapeHtml(session.mode === "route" ? "Route Collection" : "Station Survey")} · ${escapeHtml(session.route_name || session.line_code || "Mixed")}</strong>
         <span>${escapeHtml(formatDateTime(session.started_at))}${session.direction ? ` · ${escapeHtml(session.direction)}` : ""}</span>
       </div>
-      <button type="button" data-resume-id="${escapeHtml(session.id)}">Resume</button>
+      <div class="resume-actions">
+        <button type="button" data-resume-id="${escapeHtml(session.id)}">Resume</button>
+        <button class="resume-remove" type="button" data-remove-session-id="${escapeHtml(session.id)}">Remove</button>
+      </div>
     </div>
   `).join("");
+}
+
+async function removeUnfinishedSession(sessionId) {
+  const session = await getRecord("sessions", sessionId);
+  if (!session || session.ended_at || session.is_deleted) {
+    showToast("That unfinished session is no longer available.", { error: true });
+    return;
+  }
+  const label = `${session.mode === "route" ? "Route Collection" : "Station Survey"} from ${formatDateTime(session.started_at)}`;
+  if (!window.confirm(`Permanently remove ${label}? All observations and photos in it will be deleted from this device. This cannot be undone unless you already have an exported backup.`)) return;
+
+  clearTimeout(state.surveySaveTimer);
+  if (state.survey?.session_id === sessionId) state.survey = null;
+  if (state.session?.id === sessionId) state.session = null;
+  state.routeCaptureReservations = [];
+  state.lastActionId = null;
+  const result = await deleteUnfinishedSession(sessionId);
+  await refreshRecentStationNames();
+  await renderHome();
+  showToast(`Removed the unfinished session and ${result.total_records - 1} captured item${result.total_records === 2 ? "" : "s"}.`);
 }
 
 function openSessionDialog(mode) {
@@ -542,6 +792,7 @@ async function openRouteSession(session) {
     .sort((left, right) => String(right.timestamp).localeCompare(String(left.timestamp)))[0]?.observation_context
     || session.observation_context
     || "on_train";
+  $("#route-log-panel").open = false;
   showView("route");
   renderRoute();
   clearInterval(state.elapsedTimer);
@@ -648,10 +899,14 @@ function renderRoute() {
   $("#pause-resume").dataset.event = routeIsPaused() ? "resume" : "pause";
   $("#undo-route").disabled = !state.lastActionId;
   for (const button of $$("[data-crowding]")) {
-    button.classList.toggle("active", button.dataset.crowding === state.crowding);
+    const active = button.dataset.crowding === state.crowding;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
   }
   for (const button of $$("[data-route-context]")) {
-    button.classList.toggle("active", button.dataset.routeContext === state.routeContext);
+    const active = button.dataset.routeContext === state.routeContext;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
   }
   const expected = expectedStations(route, {
     startName: state.session?.start_station,
@@ -679,7 +934,7 @@ function renderNearestSuggestion() {
   }
   banner.classList.remove("hidden");
   banner.dataset.stationName = nearest.station.canonicalName;
-  $("#nearest-text").textContent = `GPS reference: ${nearest.station.canonicalName} is ${Math.round(nearest.distanceMeters)} m away (±${Math.round(accuracy)} m fix).`;
+  $("#nearest-text").textContent = `Location reference: ${nearest.station.canonicalName} is ${Math.round(nearest.distanceMeters)} m away (${Math.round(accuracy)} m reported radius).`;
 }
 
 async function captureRouteEvent(eventType, extras = {}) {
@@ -1142,11 +1397,11 @@ async function savePhoto(file, parentStoreName, parentRecord, captureContext = n
         renderSurveyForm();
       }
     }
-    showToast("Photo saved. Reading embedded GPS…");
+    showToast("Photo saved. Reading embedded location metadata…");
     const exif = await extractExifGps(file);
     await updateRecord("photos", photo.id, (record) => ({ ...record, ...exif, updated_at: nowIso() }));
     refreshGpsForRecord("photos", photo.id);
-    showToast(`Photo saved${exif.exif_gps_status === "ok" ? " with EXIF GPS" : ""}.`);
+    showToast(`Photo saved${exif.exif_gps_status === "ok" ? " with embedded coordinates" : ""}.`);
   } catch (error) {
     reportError(error, "Photo save");
   }
@@ -1258,24 +1513,108 @@ async function openSurveySession(session) {
       return;
     }
   }
+  state.surveyOpenUiKeys = new Set(
+    state.survey.interchanges.some((interchange) => interchange._walk_started_at)
+      ? ["survey:interchanges"]
+      : [],
+  );
   showView("survey");
-  renderSurveyForm();
+  renderSurveyForm({ preserveOpen: false });
   clearInterval(state.surveyTimer);
   state.surveyTimer = setInterval(updateWalkTimerDisplays, 1000);
   requestWakeLock();
 }
 
 function chipButton({ value, label = value, active, attrs = "" }) {
-  return `<button class="chip ${active ? "active" : ""}" type="button" ${attrs} data-value="${escapeHtml(value)}">${escapeHtml(label)}</button>`;
+  return `<button class="chip ${active ? "active" : ""}" type="button" aria-pressed="${active ? "true" : "false"}" ${attrs} data-value="${escapeHtml(value)}">${escapeHtml(label)}</button>`;
 }
 
-function renderSurveyForm() {
+function rememberOpenSurveyUi() {
+  const form = $("#survey-form");
+  if (!form?.querySelector("[data-ui-key]")) return;
+  state.surveyOpenUiKeys = new Set(
+    $$('[data-ui-key][open]', form).map((element) => element.dataset.uiKey),
+  );
+}
+
+function surveyOpenAttribute(key) {
+  return state.surveyOpenUiKeys.has(key) ? " open" : "";
+}
+
+function surveyButtonFocusKey(button) {
+  return Object.fromEntries(Object.entries(button.dataset));
+}
+
+function restoreSurveyButtonFocus(focusKey) {
+  const form = $("#survey-form");
+  if (!form || !focusKey) return;
+  if (Object.hasOwn(focusKey, "addInterchange")) {
+    $(`[data-interchange="${state.survey.interchanges.length - 1}"][data-key="to_route_id"]`, form)?.focus();
+    return;
+  }
+  if (Object.hasOwn(focusKey, "addExit")) {
+    $(`[data-exit="${state.survey.exits.length - 1}"][data-key="label"]`, form)?.focus();
+    return;
+  }
+  if (Object.hasOwn(focusKey, "walkStart")) {
+    $(`[data-walk-stop="${focusKey.walkStart}"]`, form)?.focus();
+    return;
+  }
+  if (Object.hasOwn(focusKey, "walkStop")) {
+    $(`[data-walk-start="${focusKey.walkStop}"]`, form)?.focus();
+    return;
+  }
+  const candidate = $$("button", form).find((button) =>
+    Object.entries(focusKey).every(([key, value]) => button.dataset[key] === value)
+  );
+  candidate?.focus();
+}
+
+function surveyHelpDisclosure(key, instanceId = "") {
+  const help = SURVEY_HELP[key];
+  if (!help) throw new Error(`Missing survey help for ${key}`);
+  const uiKey = `help:${key}${instanceId ? `:${instanceId}` : ""}`;
+  return `<details class="field-help" data-ui-key="${escapeHtml(uiKey)}"${surveyOpenAttribute(uiKey)}>
+    <summary aria-label="Help for ${escapeHtml(help.title)}"><span aria-hidden="true">?</span></summary>
+    <div class="help-panel">
+      <div class="help-panel-head">
+        <strong>${escapeHtml(help.title)}</strong>
+        <button class="help-close" type="button" data-close-survey-help>Close</button>
+      </div>
+      <p>${escapeHtml(help.purpose)}</p>
+      <p><b>Example:</b> ${escapeHtml(help.example)}</p>
+    </div>
+  </details>`;
+}
+
+function surveyQuestionField(key, labelMarkup, instanceId = "") {
+  return `<div class="survey-question-field">${labelMarkup}${surveyHelpDisclosure(key, instanceId)}</div>`;
+}
+
+function surveyQuestionHeading(title, key, { action = "", instanceId = "" } = {}) {
+  return `<div class="survey-question-heading">
+    <h3>${escapeHtml(title)}</h3>
+    ${surveyHelpDisclosure(key, instanceId)}
+    ${action}
+  </div>`;
+}
+
+function surveySectionSummary(title, status) {
+  return `<summary class="survey-section-summary">
+    <span class="survey-section-title" role="heading" aria-level="2">${escapeHtml(title)}</span>
+    <small>${escapeHtml(status)}</small>
+  </summary>`;
+}
+
+function renderSurveyForm({ preserveOpen = true } = {}) {
   const survey = state.survey;
   if (!survey) return;
+  if (preserveOpen) rememberOpenSurveyUi();
   const currentRoute = routeForSession();
   const lineCodes = state.railReference?.routes?.map((route) => route.line_code) || [];
   const stationOptions = state.stations.map((station) => `<option value="${escapeHtml(station.canonicalName)}"></option>`).join("");
   const platformTypes = [
+    ["null", "Not recorded"],
     ["elevated", "Elevated"], ["at_grade", "At grade"],
     ["underground", "Underground"], ["half_sunken", "Half-sunken"],
   ];
@@ -1283,6 +1622,7 @@ function renderSurveyForm() {
     ["operational", "Operational"], ["closed", "Closed"],
     ["passthrough_only", "Passthrough only"], ["unknown", "Unknown"],
   ];
+  const activeWalkCount = survey.interchanges.filter((interchange) => interchange._walk_started_at).length;
   const triState = (field, value) => [
     ["true", "Yes"], ["false", "No"], ["null", "Unknown"],
   ].map(([candidate, label]) => chipButton({
@@ -1293,38 +1633,46 @@ function renderSurveyForm() {
   })).join("");
 
   $("#survey-form").innerHTML = `
-    <section class="survey-section confidence-section">
-      <div class="repeat-head"><h2>Observation confidence</h2><span class="reference-label">Keep raw evidence</span></div>
-      <p class="quiet">Record where you were. GPS is saved as a point plus its reported uncertainty radius; it is never treated as the station centre.</p>
-      <h3>Capturing at</h3>
+    <details class="survey-section confidence-section" data-ui-key="survey:confidence"${surveyOpenAttribute("survey:confidence")}>
+      ${surveySectionSummary("Observation confidence", `${OBSERVATION_CONTEXT_LABELS[survey.observation_context] || "Not sure"} · ${survey.evidence_level === "direct_observation" ? "Seen now" : survey.evidence_level === "reference_only" ? "Reference only" : "Not observed"} · ${survey.gps_samples.length} location samples`)}
+      <div class="survey-section-body">
+      <p class="quiet">Record where you were. Location is saved as a point plus its browser-reported 95% uncertainty radius; it is never treated as the station centre. The satellite/Wi-Fi/cell provider is not exposed.</p>
+      ${surveyQuestionHeading("Capturing at", "observation_context")}
       <div class="chip-group">${Object.entries(OBSERVATION_CONTEXT_LABELS).map(([value, label]) => chipButton({
         value, label, active: survey.observation_context === value, attrs: 'data-survey-context',
       })).join("")}</div>
-      <h3>Evidence</h3>
+      ${surveyQuestionHeading("Evidence", "evidence_level")}
       <div class="chip-group">
         ${chipButton({ value: "direct_observation", label: "Seen now", active: survey.evidence_level === "direct_observation", attrs: "data-evidence-level" })}
         ${chipButton({ value: "reference_only", label: "Reference only", active: survey.evidence_level === "reference_only", attrs: "data-evidence-level" })}
         ${chipButton({ value: "not_observed", label: "Not observed", active: survey.evidence_level === "not_observed", attrs: "data-evidence-level" })}
       </div>
-      <div class="repeat-head gps-sample-head"><h3>GPS samples (${survey.gps_samples.length})</h3><button class="small-button" data-add-gps-sample type="button">+ Capture GPS</button></div>
+      ${surveyQuestionHeading(`Location samples (${survey.gps_samples.length})`, "gps_samples", {
+        action: '<button class="small-button question-action" data-add-gps-sample type="button">+ Capture location</button>',
+      })}
       <div class="gps-sample-list">${survey.gps_samples.length ? survey.gps_samples.map((sample) => {
         const quality = gpsQuality(sample);
         return `<div><strong>${escapeHtml(formatClock(sample.timestamp))}</strong><span class="event-badge gps-${escapeHtml(quality.level)}">${escapeHtml(quality.label)}</span><small>${escapeHtml(OBSERVATION_CONTEXT_LABELS[sample.observation_context] || sample.observation_context || "Unknown position")}</small></div>`;
-      }).join("") : '<p class="quiet">No GPS sample yet. You can still complete the survey.</p>'}</div>
-    </section>
+      }).join("") : '<p class="quiet">No location sample yet. You can still complete the survey.</p>'}</div>
+      </div>
+    </details>
 
-    <section class="survey-section">
-      <div class="repeat-head"><h2>Observed train arrivals</h2><button class="small-button" data-add-train-arrival type="button">Train arrived now</button></div>
-      <label>Train travelling towards
+    <details class="survey-section" data-ui-key="survey:arrivals"${surveyOpenAttribute("survey:arrivals")}>
+      ${surveySectionSummary("Observed train arrivals", `${survey.train_arrivals.filter((arrival) => !arrival.is_excluded).length} retained · ${survey.service_destination || "direction not set"}`)}
+      <div class="survey-section-body">
+      ${surveyQuestionHeading("Arrival samples", "train_arrivals", {
+        action: '<button class="small-button question-action" data-add-train-arrival type="button">Train arrived now</button>',
+      })}
+      ${surveyQuestionField("service_destination", `<label>Train travelling towards
         <select data-survey-field="service_destination">${stationOptionMarkup(currentRoute, survey.service_destination, { placeholder: "Choose destination" })}</select>
-      </label>
+      </label>`)}
       <div class="survey-grid two-columns">
-        <label>Platform / observation point<input data-survey-field="service_platform_location" value="${escapeHtml(survey.service_platform_location)}" placeholder="e.g. Platform 1 marker A"></label>
-        <label>Current time band
+        ${surveyQuestionField("service_platform_location", `<label>Platform / observation point<input data-survey-field="service_platform_location" value="${escapeHtml(survey.service_platform_location)}" placeholder="e.g. Platform 1 marker A"></label>`)}
+        ${surveyQuestionField("service_observation_period", `<label>Current time band
           <select data-survey-field="service_observation_period">
             ${[["unknown", "Not sure"], ["peak", "Peak"], ["off_peak", "Off-peak"], ["late_night", "Late night"]].map(([value, label]) => `<option value="${value}" ${survey.service_observation_period === value ? "selected" : ""}>${label}</option>`).join("")}
           </select>
-        </label>
+        </label>`)}
       </div>
       <div class="arrival-observations">${survey.train_arrivals.length ? survey.train_arrivals.map((arrival, index, all) => {
         const previous = all.slice(0, index).reverse().find((item) =>
@@ -1334,81 +1682,100 @@ function renderSurveyForm() {
         return `<div class="${arrival.is_excluded ? "excluded-observation" : ""}"><strong>${escapeHtml(formatClock(arrival.timestamp))}</strong><span>${escapeHtml(arrival.destination_station || "Direction not set")}${arrival.platform_location ? ` · ${escapeHtml(arrival.platform_location)}` : ""}</span>${interval !== null ? `<small>${escapeHtml(formatDuration(interval))} since comparable train</small>` : ""}<button class="small-button" type="button" data-toggle-train-arrival="${escapeHtml(arrival.id)}">${arrival.is_excluded ? "Restore" : "Exclude"}</button></div>`;
       }).join("") : '<p class="quiet">No train arrival observed in this survey.</p>'}</div>
       <p class="quiet">Each tap is one observed train, tagged with this session's service date, day type and time band. Repeat observations under comparable conditions before estimating frequency.</p>
-    </section>
+      </div>
+    </details>
 
-    <section class="survey-section">
-      <h2>Station identity</h2>
+    <details class="survey-section" data-ui-key="survey:identity"${surveyOpenAttribute("survey:identity")}>
+      ${surveySectionSummary("Station identity", survey.station_name || "Required")}
+      <div class="survey-section-body">
       <p class="quiet">Reference route: ${escapeHtml(currentRoute?.name || survey.route_name || "Legacy / unspecified route")}</p>
+      ${surveyQuestionHeading("How was the name/code identified?", "identity_evidence_level")}
       <div class="chip-group identity-evidence">
         ${chipButton({ value: "direct_observation", label: "Name/code seen now", active: survey.identity_evidence_level === "direct_observation", attrs: "data-identity-evidence" })}
         ${chipButton({ value: "reference_only", label: "Reference label only", active: survey.identity_evidence_level === "reference_only", attrs: "data-identity-evidence" })}
       </div>
       <div class="survey-grid two-columns">
-        <label>Station name
+        ${surveyQuestionField("station_name", `<label>Station name
           <input data-survey-field="station_name" list="survey-stations" value="${escapeHtml(survey.station_name)}" placeholder="Required; free text allowed">
           <datalist id="survey-stations">${stationOptions}</datalist>
-        </label>
-        <label>Station code
+        </label>`)}
+        ${surveyQuestionField("station_code", `<label>Station code
           <input data-survey-field="station_code" value="${escapeHtml(survey.station_code)}" placeholder="Optional">
-        </label>
+        </label>`)}
       </div>
-      <h3>Lines</h3>
+      ${surveyQuestionHeading("Lines", "line_codes")}
       <div class="chip-group">${[...new Set([...lineCodes, ...survey.line_codes])].map((line) => chipButton({
         value: line,
         active: survey.line_codes.includes(line),
         attrs: 'data-array-field="line_codes"',
       })).join("")}</div>
-    </section>
+      </div>
+    </details>
 
-    <section class="survey-section">
-      <h2>Platform and status</h2>
-      <h3>Platform type</h3>
+    <details class="survey-section" data-ui-key="survey:platform-status"${surveyOpenAttribute("survey:platform-status")}>
+      ${surveySectionSummary("Platform and status", `${survey.platform_type === null ? "Not recorded" : platformTypes.find(([value]) => value === survey.platform_type)?.[1] || "Type not set"} · ${operationalStatuses.find(([value]) => value === survey.operational_status)?.[1] || "Status unknown"}`)}
+      <div class="survey-section-body">
+      ${surveyQuestionHeading("Platform type", "platform_type")}
       <div class="chip-group">${platformTypes.map(([value, label]) => chipButton({
-        value, label, active: survey.platform_type === value, attrs: 'data-enum-field="platform_type"',
+        value,
+        label,
+        active: value === "null" ? survey.platform_type === null : survey.platform_type === value,
+        attrs: 'data-enum-field="platform_type"',
       })).join("")}</div>
-      <h3>Operational status</h3>
+      ${surveyQuestionHeading("Operational status", "operational_status")}
       <div class="chip-group">${operationalStatuses.map(([value, label]) => chipButton({
         value, label, active: survey.operational_status === value, attrs: 'data-enum-field="operational_status"',
       })).join("")}</div>
-    </section>
+      </div>
+    </details>
 
-    <section class="survey-section">
-      <div class="repeat-head"><h2>Interchanges</h2><button class="small-button" data-add-interchange type="button">+ Add</button></div>
+    <details class="survey-section" data-ui-key="survey:interchanges"${surveyOpenAttribute("survey:interchanges")}>
+      ${surveySectionSummary("Interchanges", `${survey.interchanges.filter((item) => !item.is_excluded).length} recorded · ${activeWalkCount ? `${activeWalkCount} walk running` : survey.interchanges_checked ? "Area checked" : "Not checked"}`)}
+      <div class="survey-section-body">
+      ${surveyQuestionHeading("Interchange area", "interchanges_checked", {
+        action: '<button class="small-button question-action" data-add-interchange type="button">+ Add interchange</button>',
+      })}
       <div class="chip-group check-state">${[["false", "Not checked"], ["true", "Area checked"]].map(([value, label]) => chipButton({ value, label, active: String(survey.interchanges_checked) === value, attrs: 'data-checked-field="interchanges_checked"' })).join("")}</div>
       ${survey.interchanges.length ? survey.interchanges.map((interchange, index) => `
         <div class="repeat-card ${interchange.is_excluded ? "excluded-observation" : ""}">
           <div class="repeat-head"><strong>Interchange ${index + 1}${interchange.is_excluded ? " · excluded" : ""}</strong><button class="small-button danger-text" type="button" data-remove-interchange="${index}">${interchange.is_excluded ? "Restore" : "Exclude"}</button></div>
-          <label>To route
+          ${surveyQuestionField("interchange_to_route", `<label>To route
             <select data-interchange="${index}" data-key="to_route_id">
               <option value="">Choose route</option>${routeOptionMarkup(interchange.to_route_id || "")}
             </select>
-          </label>
+          </label>`, interchange.id)}
           <div class="survey-grid two-columns">
-            <label>From location <input data-interchange="${index}" data-key="from_location" value="${escapeHtml(interchange.from_location)}" placeholder="e.g. Platform 1"></label>
-            <label>To location <input data-interchange="${index}" data-key="to_location" value="${escapeHtml(interchange.to_location)}" placeholder="e.g. KJ concourse"></label>
+            ${surveyQuestionField("interchange_from_location", `<label>From location <input data-interchange="${index}" data-key="from_location" value="${escapeHtml(interchange.from_location)}" placeholder="e.g. Platform 1"></label>`, interchange.id)}
+            ${surveyQuestionField("interchange_to_location", `<label>To location <input data-interchange="${index}" data-key="to_location" value="${escapeHtml(interchange.to_location)}" placeholder="e.g. KJ concourse"></label>`, interchange.id)}
           </div>
-          <h3>Transfer type</h3>
+          ${surveyQuestionHeading("Transfer type", "interchange_transfer_type", { instanceId: interchange.id })}
           <div class="chip-group">
-            ${["paid", "unpaid"].map((value) => chipButton({ value, active: interchange.transfer_type === value, attrs: `data-interchange-type="${index}"` })).join("")}
+            ${[["null", "Not recorded"], ["paid", "Inside paid area"], ["unpaid", "Exit and re-enter"]].map(([value, label]) => chipButton({
+              value,
+              label,
+              active: value === "null" ? interchange.transfer_type === null : interchange.transfer_type === value,
+              attrs: `data-interchange-type="${index}"`,
+            })).join("")}
           </div>
-          <h3>Covered route</h3>
+          ${surveyQuestionHeading("Fully sheltered path", "interchange_covered", { instanceId: interchange.id })}
           <div class="chip-group">
             ${[["true", "Yes"], ["false", "No"], ["null", "Unknown"]].map(([value, label]) => chipButton({ value, label, active: String(interchange.covered) === value, attrs: `data-interchange-covered="${index}"` })).join("")}
           </div>
           <div class="survey-grid two-columns">
-            <label>Movement used
+            ${surveyQuestionField("interchange_mobility_mode", `<label>Movement used
               <select data-interchange="${index}" data-key="mobility_mode">
                 <option value="" ${!interchange.mobility_mode ? "selected" : ""}>Not recorded</option>
                 ${[["walk", "Walk"], ["stairs", "Stairs"], ["escalator", "Escalator"], ["lift", "Lift"], ["mixed", "Mixed"]].map(([value, label]) => `<option value="${value}" ${interchange.mobility_mode === value ? "selected" : ""}>${label}</option>`).join("")}
               </select>
-            </label>
-            <label>Conditions
+            </label>`, interchange.id)}
+            ${surveyQuestionField("interchange_walk_condition", `<label>Conditions
               <select data-interchange="${index}" data-key="walk_condition">
                 <option value="" ${!interchange.walk_condition ? "selected" : ""}>Not recorded</option>
                 ${[["normal", "Normal"], ["crowded", "Crowded"], ["wet_slippery", "Wet / slippery path"], ["works", "Works / closure"], ["wayfinding_detour", "Wayfinding / detour"]].map(([value, label]) => `<option value="${value}" ${interchange.walk_condition === value ? "selected" : ""}>${label}</option>`).join("")}
               </select>
-            </label>
+            </label>`, interchange.id)}
           </div>
+          ${surveyQuestionHeading("Timed walk", "interchange_walk_timer", { instanceId: interchange.id })}
           <div class="timer-row">
             <button type="button" data-walk-start="${index}" ${interchange._walk_started_at ? "disabled" : ""}>Start walk</button>
             <button type="button" data-walk-stop="${index}" ${interchange._walk_started_at ? "" : "disabled"}>Stop</button>
@@ -1420,50 +1787,66 @@ function renderSurveyForm() {
               <strong>${escapeHtml(formatDuration(sample.seconds))}</strong>
               <button class="small-button" type="button" data-toggle-walk-sample="${index}" data-sample-id="${escapeHtml(sample.id)}">${sample.is_excluded ? "Restore" : "Exclude"}</button>
             </div>`).join("")}</div>
-          <label>Path taken <textarea data-interchange="${index}" data-key="path_description" rows="2" placeholder="Landmarks, exit, signs or alternative path">${escapeHtml(interchange.path_description)}</textarea></label>
-          <label>Notes <textarea data-interchange="${index}" data-key="notes" rows="2">${escapeHtml(interchange.notes)}</textarea></label>
-          <p class="quiet">Walking time describes this path and these conditions. It is not calculated from GPS.</p>
+          ${surveyQuestionField("interchange_path_description", `<label>Path taken <textarea data-interchange="${index}" data-key="path_description" rows="2" placeholder="Landmarks, exit, signs or alternative path">${escapeHtml(interchange.path_description)}</textarea></label>`, interchange.id)}
+          ${surveyQuestionField("interchange_notes", `<label>Notes <textarea data-interchange="${index}" data-key="notes" rows="2">${escapeHtml(interchange.notes)}</textarea></label>`, interchange.id)}
+          <p class="quiet">Walking time describes this path and these conditions. It is not calculated from location coordinates.</p>
         </div>
       `).join("") : '<p class="quiet">No interchange recorded.</p>'}
-    </section>
+      </div>
+    </details>
 
-    <section class="survey-section">
-      <div class="repeat-head"><h2>Exits</h2><button class="small-button" data-add-exit type="button">+ Add</button></div>
+    <details class="survey-section" data-ui-key="survey:exits"${surveyOpenAttribute("survey:exits")}>
+      ${surveySectionSummary("Exits", `${survey.exits.filter((item) => !item.is_excluded).length} recorded · ${survey.exits_checked ? "Area checked" : "Not checked"}`)}
+      <div class="survey-section-body">
+      ${surveyQuestionHeading("Exit area", "exits_checked", {
+        action: '<button class="small-button question-action" data-add-exit type="button">+ Add exit</button>',
+      })}
       <div class="chip-group check-state">${[["false", "Not checked"], ["true", "Area checked"]].map(([value, label]) => chipButton({ value, label, active: String(survey.exits_checked) === value, attrs: 'data-checked-field="exits_checked"' })).join("")}</div>
       ${survey.exits.length ? survey.exits.map((exit, index) => `
         <div class="inline-fields repeat-card ${exit.is_excluded ? "excluded-observation" : ""}">
-          <label>Label <input data-exit="${index}" data-key="label" value="${escapeHtml(exit.label)}" placeholder="A"></label>
-          <label>Leads to <input data-exit="${index}" data-key="leads_to" value="${escapeHtml(exit.leads_to)}"></label>
+          ${surveyQuestionField("exit_label", `<label>Label <input data-exit="${index}" data-key="label" value="${escapeHtml(exit.label)}" placeholder="A"></label>`, exit.id)}
+          ${surveyQuestionField("exit_leads_to", `<label>Leads to <input data-exit="${index}" data-key="leads_to" value="${escapeHtml(exit.leads_to)}"></label>`, exit.id)}
           <button class="small-button danger-text" type="button" data-remove-exit="${index}">${exit.is_excluded ? "Restore" : "Exclude"}</button>
         </div>
       `).join("") : '<p class="quiet">No exits recorded.</p>'}
-    </section>
+      </div>
+    </details>
 
-    <section class="survey-section">
-      <h2>Facilities</h2>
+    <details class="survey-section" data-ui-key="survey:facilities"${surveyOpenAttribute("survey:facilities")}>
+      ${surveySectionSummary("Facilities", `${survey.facilities.length} selected · ${survey.facilities_checked ? "Checklist completed" : "Not checked"}`)}
+      <div class="survey-section-body">
+      ${surveyQuestionHeading("Checklist coverage", "facilities_checked")}
       <div class="chip-group check-state">${[["false", "Not checked"], ["true", "Checklist completed"]].map(([value, label]) => chipButton({ value, label, active: String(survey.facilities_checked) === value, attrs: 'data-checked-field="facilities_checked"' })).join("")}</div>
+      ${surveyQuestionHeading("Facilities observed", "facilities")}
       <div class="chip-group">${FACILITIES.map(([value, label]) => chipButton({
         value, label, active: survey.facilities.includes(value), attrs: 'data-array-field="facilities"',
       })).join("")}</div>
-      <label>Condition notes<textarea data-survey-field="facility_condition_notes" rows="3">${escapeHtml(survey.facility_condition_notes)}</textarea></label>
-    </section>
+      ${surveyQuestionField("facility_condition_notes", `<label>Condition notes<textarea data-survey-field="facility_condition_notes" rows="3">${escapeHtml(survey.facility_condition_notes)}</textarea></label>`)}
+      </div>
+    </details>
 
-    <section class="survey-section">
-      <h2>Accessibility</h2>
-      <h3>Lift working</h3><div class="chip-group">${triState("lift_working", survey.accessibility.lift_working)}</div>
-      <h3>Level boarding</h3><div class="chip-group">${triState("level_boarding", survey.accessibility.level_boarding)}</div>
-      <label>Platform gap note<textarea data-accessibility-field="platform_gap_note" rows="2">${escapeHtml(survey.accessibility.platform_gap_note)}</textarea></label>
-    </section>
+    <details class="survey-section" data-ui-key="survey:accessibility"${surveyOpenAttribute("survey:accessibility")}>
+      ${surveySectionSummary("Accessibility", `Lift ${survey.accessibility.lift_working === null ? "unknown" : survey.accessibility.lift_working ? "working" : "not working"} · Boarding ${survey.accessibility.level_boarding === null ? "unknown" : survey.accessibility.level_boarding ? "level" : "not level"}`)}
+      <div class="survey-section-body">
+      ${surveyQuestionHeading("Lift working", "lift_working")}
+      <div class="chip-group">${triState("lift_working", survey.accessibility.lift_working)}</div>
+      ${surveyQuestionHeading("Level boarding", "level_boarding")}
+      <div class="chip-group">${triState("level_boarding", survey.accessibility.level_boarding)}</div>
+      ${surveyQuestionField("platform_gap_note", `<label>Platform gap note<textarea data-accessibility-field="platform_gap_note" rows="2">${escapeHtml(survey.accessibility.platform_gap_note)}</textarea></label>`)}
+      </div>
+    </details>
 
-    <section class="survey-section">
-      <h2>Other observations</h2>
+    <details class="survey-section" data-ui-key="survey:other"${surveyOpenAttribute("survey:other")}>
+      ${surveySectionSummary("Other observations", `${survey.photo_ids.length} photo${survey.photo_ids.length === 1 ? "" : "s"} · Optional`)}
+      <div class="survey-section-body">
       <div class="survey-grid">
-        <label>Feeder bus routes<input data-survey-field="feeder_bus_routes_text" value="${escapeHtml(survey.feeder_bus_routes.join(", "))}" placeholder="Comma-separated"></label>
-        <label>Fare gate type<input data-survey-field="fare_gate_type" value="${escapeHtml(survey.fare_gate_type)}"></label>
-        <label>First/last train note<textarea data-survey-field="first_last_train_note" rows="2">${escapeHtml(survey.first_last_train_note)}</textarea></label>
+        ${surveyQuestionField("feeder_bus_routes", `<label>Feeder bus routes<input data-survey-field="feeder_bus_routes_text" value="${escapeHtml(survey.feeder_bus_routes.join(", "))}" placeholder="Comma-separated"></label>`)}
+        ${surveyQuestionField("fare_gate_type", `<label>Fare gate type<input data-survey-field="fare_gate_type" value="${escapeHtml(survey.fare_gate_type)}"></label>`)}
+        ${surveyQuestionField("first_last_train_note", `<label>First/last train note<textarea data-survey-field="first_last_train_note" rows="2">${escapeHtml(survey.first_last_train_note)}</textarea></label>`)}
       </div>
       <p class="quiet">${survey.photo_ids.length} station photo${survey.photo_ids.length === 1 ? "" : "s"} attached.</p>
-    </section>`;
+      </div>
+    </details>`;
   updateWalkTimerDisplays();
 }
 
@@ -1479,13 +1862,22 @@ function updateWalkTimerDisplays() {
   }
 }
 
+function refreshLiveSurveySummaries() {
+  const identityStatus = $('[data-ui-key="survey:identity"] > summary small', $("#survey-form"));
+  if (identityStatus) identityStatus.textContent = state.survey.station_name || "Required";
+  const arrivalStatus = $('[data-ui-key="survey:arrivals"] > summary small', $("#survey-form"));
+  if (arrivalStatus) {
+    const retained = state.survey.train_arrivals.filter((arrival) => !arrival.is_excluded).length;
+    arrivalStatus.textContent = `${retained} retained · ${state.survey.service_destination || "direction not set"}`;
+  }
+}
+
 async function addSurveyGpsSample() {
   if (!state.survey) return;
   const surveyId = state.survey.id;
   const sessionId = state.session?.id || state.survey.session_id;
   const observationContext = state.survey.observation_context;
-  const evidenceLevel = state.survey.evidence_level;
-  showToast("Requesting a fresh GPS sample…");
+  showToast("Requesting a fresh location sample…");
   const timestamp = nowIso();
   const position = await geoTracker.requestFreshFix();
   const sample = {
@@ -1495,7 +1887,7 @@ async function addSurveyGpsSample() {
     ...position,
     gps_observed_at: position.gps_status === "ok" ? geoTracker.lastFix?.captured_at || timestamp : null,
     observation_context: observationContext,
-    evidence_level: evidenceLevel,
+    evidence_level: "direct_observation",
     gps_reference_only: gpsQuality(position).referenceOnly,
   };
   const updated = await updateRecord("station_surveys", surveyId, (record) => ({
@@ -1519,7 +1911,7 @@ async function addSurveyGpsSample() {
     renderSurveyForm();
     showToast(gpsQuality(sample).label + " saved as a separate sample.");
   } else {
-    showToast("GPS sample saved to the survey where it was requested.");
+    showToast("Location sample saved to the survey where it was requested.");
   }
 }
 
@@ -1590,20 +1982,21 @@ function handleSurveyFieldInput(target) {
   } else {
     return;
   }
+  refreshLiveSurveySummaries();
   scheduleSurveySave();
 }
 
 async function mutateSurveyFromButton(button) {
   if (!state.survey) return false;
+  const focusKey = surveyButtonFocusKey(button);
   let rerender = true;
   if (button.dataset.arrayField) {
     const field = button.dataset.arrayField;
     const value = button.dataset.value;
     const values = state.survey[field];
     state.survey[field] = values.includes(value) ? values.filter((item) => item !== value) : [...values, value];
-    if (field === "facilities") state.survey.facilities_checked = true;
   } else if (button.dataset.enumField) {
-    state.survey[button.dataset.enumField] = button.dataset.value;
+    state.survey[button.dataset.enumField] = button.dataset.value === "null" ? null : button.dataset.value;
   } else if (button.hasAttribute("data-survey-context")) {
     state.survey.observation_context = button.dataset.value;
   } else if (button.hasAttribute("data-evidence-level")) {
@@ -1634,7 +2027,6 @@ async function mutateSurveyFromButton(button) {
   } else if (button.dataset.tristate) {
     state.survey.accessibility[button.dataset.tristate] = button.dataset.value === "null" ? null : button.dataset.value === "true";
   } else if (button.hasAttribute("data-add-interchange")) {
-    state.survey.interchanges_checked = true;
     state.survey.interchanges.push({
       id: uuid(),
       to_line: "", to_route_id: "", transfer_type: null, walk_seconds: null, covered: null,
@@ -1646,7 +2038,9 @@ async function mutateSurveyFromButton(button) {
     const interchange = state.survey.interchanges[Number(button.dataset.removeInterchange)];
     interchange.is_excluded = !interchange.is_excluded;
   } else if (button.dataset.interchangeType !== undefined) {
-    state.survey.interchanges[Number(button.dataset.interchangeType)].transfer_type = button.dataset.value;
+    state.survey.interchanges[Number(button.dataset.interchangeType)].transfer_type = button.dataset.value === "null"
+      ? null
+      : button.dataset.value;
   } else if (button.dataset.interchangeCovered !== undefined) {
     state.survey.interchanges[Number(button.dataset.interchangeCovered)].covered = button.dataset.value === "null" ? null : button.dataset.value === "true";
   } else if (button.dataset.walkStart !== undefined) {
@@ -1679,7 +2073,6 @@ async function mutateSurveyFromButton(button) {
     const sample = interchange.walk_samples?.find((item) => item.id === button.dataset.sampleId);
     if (sample) sample.is_excluded = !sample.is_excluded;
   } else if (button.hasAttribute("data-add-exit")) {
-    state.survey.exits_checked = true;
     state.survey.exits.push({ id: uuid(), label: "", leads_to: "", is_excluded: false });
   } else if (button.dataset.removeExit !== undefined) {
     const exit = state.survey.exits[Number(button.dataset.removeExit)];
@@ -1692,14 +2085,25 @@ async function mutateSurveyFromButton(button) {
     $("#survey-save-state").textContent = "Saving…";
     $("#survey-save-state").className = "status-pill status-acquiring";
     renderSurveyForm();
+    restoreSurveyButtonFocus(focusKey);
     await saveSurveyNow();
   }
   return rerender;
 }
 
 async function completeCurrentSurvey({ another = false } = {}) {
+  const activeWalkIndex = state.survey?.interchanges.findIndex((interchange) => interchange._walk_started_at) ?? -1;
+  if (activeWalkIndex >= 0) {
+    const interchangeSection = $('[data-ui-key="survey:interchanges"]', $("#survey-form"));
+    if (interchangeSection) interchangeSection.open = true;
+    $(`[data-walk-stop="${activeWalkIndex}"]`, $("#survey-form"))?.focus();
+    showToast("Stop the running interchange walk before completing this survey.", { error: true });
+    return;
+  }
   if (!state.survey?.station_name.trim()) {
     showToast("Station name is required before completing the survey.", { error: true });
+    const identitySection = $('[data-ui-key="survey:identity"]', $("#survey-form"));
+    if (identitySection) identitySection.open = true;
     $("[data-survey-field='station_name']")?.focus();
     return;
   }
@@ -1716,19 +2120,214 @@ async function completeCurrentSurvey({ another = false } = {}) {
   }
 }
 
-async function renderExport() {
-  showView("export");
-  clearInterval(state.elapsedTimer);
-  const data = await readAllData();
-  const sessions = (data.sessions || [])
+function clearPreviewUrls() {
+  for (const url of state.previewUrls) URL.revokeObjectURL(url);
+  state.previewUrls = [];
+}
+
+function previewSessions(data = state.previewData) {
+  return (data?.sessions || [])
     .filter((session) => !session.is_deleted)
     .sort((left, right) => String(right.started_at).localeCompare(String(left.started_at)));
-  const select = $("#export-session");
-  select.innerHTML = sessions.length
-    ? sessions.map((session) => `<option value="${escapeHtml(session.id)}">${escapeHtml(formatDateTime(session.started_at))} · ${escapeHtml(session.mode)} · ${escapeHtml(session.line_code || "Mixed")}</option>`).join("")
-    : '<option value="">No sessions yet</option>';
+}
+
+function sessionOptionLabel(session) {
+  const mode = session.mode === "route" ? "Route" : session.mode === "station" ? "Station" : session.mode || "Session";
+  return `${formatDateTime(session.started_at)} · ${mode} · ${session.line_code || session.route_name || "Mixed"}`;
+}
+
+function populateDataSessionControls(data) {
+  const sessions = previewSessions(data);
+  const previousPreview = $("#preview-session").value;
+  const previousExport = $("#export-session").value;
+  const options = sessions.map((session) =>
+    `<option value="${escapeHtml(session.id)}">${escapeHtml(sessionOptionLabel(session))}</option>`
+  ).join("");
+  $("#preview-session").innerHTML = sessions.length
+    ? `<option value="all">All sessions (${sessions.length})</option>${options}`
+    : '<option value="all">No sessions yet</option>';
+  $("#export-session").innerHTML = sessions.length ? options : '<option value="">No sessions yet</option>';
+  if (["all", ...sessions.map((session) => session.id)].includes(previousPreview)) {
+    $("#preview-session").value = previousPreview;
+  }
+  if (sessions.some((session) => session.id === previousExport)) {
+    $("#export-session").value = previousExport;
+  }
   $("#export-selected").disabled = sessions.length === 0;
-  await updateQualitySummary();
+}
+
+function previewRecordLocation(record) {
+  const quality = gpsQuality(record);
+  const candidate = quality.candidate;
+  if (!Number.isFinite(candidate?.lat) || !Number.isFinite(candidate?.long)) {
+    return previewLocationBadge(record);
+  }
+  const observedAt = candidate.gps_observed_at || candidate.timestamp || record.timestamp;
+  return `<details class="preview-location">
+    <summary><span class="event-badge gps-${escapeHtml(quality.level)}">${escapeHtml(quality.label)}</span></summary>
+    <dl>
+      <div><dt>Coordinates</dt><dd>${escapeHtml(Number(candidate.lat).toFixed(6))}, ${escapeHtml(Number(candidate.long).toFixed(6))}</dd></div>
+      <div><dt>Observed</dt><dd>${escapeHtml(formatDateTime(observedAt))}</dd></div>
+      <div><dt>Status</dt><dd>${escapeHtml(candidate.gps_status || "unknown")}</dd></div>
+      <div><dt>Context</dt><dd>${escapeHtml(OBSERVATION_CONTEXT_LABELS[candidate.observation_context] || candidate.observation_context || record.observation_context || "Not recorded")}</dd></div>
+      <div><dt>Samples</dt><dd>${escapeHtml(quality.sampleCount)}</dd></div>
+    </dl>
+  </details>`;
+}
+
+function previewLocationBadge(record) {
+  const quality = gpsQuality(record);
+  return `<span class="event-badge gps-${escapeHtml(quality.level)}">${escapeHtml(quality.label)}</span>`;
+}
+
+function previewPhotoCard(photo) {
+  let image = "";
+  if (photo.blob instanceof Blob) {
+    const url = URL.createObjectURL(photo.blob);
+    state.previewUrls.push(url);
+    image = `<img src="${escapeHtml(url)}" alt="Captured field photo" loading="lazy">`;
+  }
+  return `<article class="preview-photo">
+    ${image}
+    <div><strong>${escapeHtml(photo.linked_station_name || photo.station_name || "Field photo")}</strong>
+    <span>${escapeHtml(formatDateTime(photo.timestamp || photo.created_at))}</span>
+    ${previewRecordLocation(photo)}</div>
+  </article>`;
+}
+
+function previewRouteEvents(points) {
+  const active = [...points]
+    .filter((point) => !point.is_deleted)
+    .sort((left, right) => String(left.timestamp).localeCompare(String(right.timestamp)));
+  if (!active.length) return '<p class="quiet">No route observations captured.</p>';
+  return `<ol class="preview-record-list">${active.map((point) => {
+    const details = [
+      ROUTE_LABELS[point.event_type] || point.event_type || "Point",
+      OBSERVATION_CONTEXT_LABELS[point.observation_context] || point.observation_context,
+      point.anomaly_type,
+      point.note || point.free_note,
+    ].filter(Boolean).join(" · ");
+    return `<li>
+      <time>${escapeHtml(formatClock(point.timestamp))}</time>
+      <div><strong>${escapeHtml(point.station_name || ROUTE_LABELS[point.event_type] || point.event_type || "Observation")}</strong>
+      <span title="${escapeHtml(details)}">${escapeHtml(details)}</span></div>
+      ${previewRecordLocation(point)}
+    </li>`;
+  }).join("")}</ol>`;
+}
+
+function previewSurveyCards(surveys) {
+  const active = surveys
+    .filter((survey) => !survey.is_deleted)
+    .sort((left, right) => String(left.timestamp).localeCompare(String(right.timestamp)));
+  if (!active.length) return '<p class="quiet">No station surveys captured.</p>';
+  return active.map((survey) => {
+    const retainedInterchanges = (survey.interchanges || []).filter((item) => !item.is_excluded);
+    const retainedExits = (survey.exits || []).filter((item) => !item.is_excluded);
+    const retainedArrivals = (survey.train_arrivals || []).filter((item) => !item.is_excluded);
+    return `<details class="preview-survey">
+      <summary><span><strong>${escapeHtml(survey.station_name || survey.reference_station_name || "Unfinished station survey")}</strong><small>${survey.is_complete ? "Complete" : "Draft"} · ${escapeHtml(formatDateTime(survey.timestamp))}</small></span>${previewLocationBadge(survey)}</summary>
+      <dl class="preview-definition-grid">
+        <div><dt>Station code</dt><dd>${escapeHtml(survey.station_code || "Not recorded")}</dd></div>
+        <div><dt>Lines</dt><dd>${escapeHtml((survey.line_codes || []).join(", ") || "Not recorded")}</dd></div>
+        <div><dt>Identity evidence</dt><dd>${escapeHtml(survey.identity_evidence_level || "Not recorded")}</dd></div>
+        <div><dt>Observation evidence</dt><dd>${escapeHtml(survey.evidence_level || "Not recorded")} · ${escapeHtml(OBSERVATION_CONTEXT_LABELS[survey.observation_context] || survey.observation_context || "context unknown")}</dd></div>
+        <div><dt>Platform</dt><dd>${escapeHtml(survey.platform_type || "Not recorded")}</dd></div>
+        <div><dt>Operational status</dt><dd>${escapeHtml(survey.operational_status || "Unknown")}</dd></div>
+        <div><dt>Train arrivals</dt><dd>${retainedArrivals.length} · towards ${escapeHtml(survey.service_destination || "not set")} · ${escapeHtml(survey.service_platform_location || "point not set")}</dd></div>
+        <div><dt>Interchanges</dt><dd>${retainedInterchanges.length}${survey.interchanges_checked ? " · area checked" : " · not checked"}</dd></div>
+        <div><dt>Exits</dt><dd>${retainedExits.length}${survey.exits_checked ? " · area checked" : " · not checked"}</dd></div>
+        <div><dt>Facilities</dt><dd>${escapeHtml((survey.facilities || []).join(", ") || "None recorded")}${survey.facilities_checked ? " · checklist completed" : " · not checked"}</dd></div>
+        <div><dt>Facility notes</dt><dd>${escapeHtml(survey.facility_condition_notes || "None")}</dd></div>
+        <div><dt>Lift / boarding</dt><dd>${survey.accessibility?.lift_working === null || survey.accessibility?.lift_working === undefined ? "Lift unknown" : survey.accessibility.lift_working ? "Lift working" : "Lift not working"} · ${survey.accessibility?.level_boarding === null || survey.accessibility?.level_boarding === undefined ? "Boarding unknown" : survey.accessibility.level_boarding ? "Level boarding" : "Not level"}</dd></div>
+        <div><dt>Platform gap</dt><dd>${escapeHtml(survey.accessibility?.platform_gap_note || "No note")}</dd></div>
+        <div><dt>Feeder buses</dt><dd>${escapeHtml((survey.feeder_bus_routes || []).join(", ") || "None recorded")}</dd></div>
+        <div><dt>Fare gates</dt><dd>${escapeHtml(survey.fare_gate_type || "Not recorded")}</dd></div>
+        <div><dt>First / last train</dt><dd>${escapeHtml(survey.first_last_train_note || "No note")}</dd></div>
+      </dl>
+      <div class="preview-survey-location"><strong>Best reported location sample</strong>${previewRecordLocation(survey)}</div>
+      ${retainedArrivals.length ? `<h4>Observed arrivals</h4><ul>${retainedArrivals.map((item) => `<li>${escapeHtml(formatClock(item.timestamp))} · ${escapeHtml(item.destination_station || "direction not set")}${item.platform_location ? ` · ${escapeHtml(item.platform_location)}` : ""}</li>`).join("")}</ul>` : ""}
+      ${retainedInterchanges.length ? `<h4>Interchanges</h4><ul>${retainedInterchanges.map((item) => `<li>${escapeHtml(item.to_line || item.to_route_id || "Line not set")} · ${escapeHtml(item.transfer_type || "type not set")}${Number.isFinite(item.walk_seconds) ? ` · ${escapeHtml(formatDuration(item.walk_seconds))}` : ""}${item.covered === true ? " · covered" : item.covered === false ? " · open-air section" : ""}</li>`).join("")}</ul>` : ""}
+      ${retainedExits.length ? `<h4>Exits</h4><ul>${retainedExits.map((item) => `<li>${escapeHtml(item.label || "Unlabelled exit")} → ${escapeHtml(item.leads_to || "destination not recorded")}</li>`).join("")}</ul>` : ""}
+    </details>`;
+  }).join("");
+}
+
+function renderPreviewSession(session, data, { open = false } = {}) {
+  const recordsFor = (storeName) => (data[storeName] || []).filter((record) => record.session_id === session.id && !record.is_deleted);
+  const routePoints = recordsFor("route_points");
+  const surveys = recordsFor("station_surveys");
+  const busPoints = recordsFor("bus_route_points");
+  const photos = recordsFor("photos");
+  const metrics = deriveRouteMetrics(routePoints);
+  const capturedCount = routePoints.length + surveys.length + busPoints.length + photos.length;
+  return `<details class="preview-session" ${open ? "open" : ""}>
+    <summary><span><strong>${escapeHtml(session.mode === "route" ? "Route Collection" : "Station Survey")} · ${escapeHtml(session.route_name || session.line_code || "Mixed")}</strong><small>${session.ended_at ? "Completed" : "Unfinished"} · ${escapeHtml(formatDateTime(session.started_at))} · ${capturedCount} items</small></span></summary>
+    <div class="preview-session-body">
+      <dl class="preview-definition-grid">
+        <div><dt>Journey</dt><dd>${escapeHtml(session.start_station || "Not set")} → ${escapeHtml(session.destination_station || session.direction || "Not set")}</dd></div>
+        <div><dt>Operator</dt><dd>${escapeHtml(session.operator_name || "Not recorded")}</dd></div>
+        <div><dt>Service context</dt><dd>${escapeHtml(session.day_type || "Unknown")} · ${escapeHtml(session.service_period || "Unknown")}</dd></div>
+        <div><dt>Started / ended</dt><dd>${escapeHtml(formatDateTime(session.started_at))} / ${escapeHtml(session.ended_at ? formatDateTime(session.ended_at) : "Still unfinished")}</dd></div>
+        <div><dt>Session note</dt><dd>${escapeHtml(session.free_note || "None")}</dd></div>
+        ${routePoints.length ? `<div><dt>Derived route pairs</dt><dd>${metrics.hops.length} hops · ${metrics.dwells.length} dwells · ${metrics.transfer_walks.length} transfers</dd></div>` : ""}
+        <div><dt>Session location</dt><dd>${previewRecordLocation(session)}</dd></div>
+      </dl>
+      ${routePoints.length || session.mode === "route" ? `<details class="preview-group"><summary>Route observations (${routePoints.length})</summary>${previewRouteEvents(routePoints)}</details>` : ""}
+      ${surveys.length || session.mode === "station" ? `<details class="preview-group"><summary>Station surveys (${surveys.length})</summary>${previewSurveyCards(surveys)}</details>` : ""}
+      ${busPoints.length ? `<details class="preview-group"><summary>Bus observations (${busPoints.length})</summary>${previewRouteEvents(busPoints)}</details>` : ""}
+      ${photos.length ? `<details class="preview-group"><summary>Photos (${photos.length})</summary><div class="preview-photos">${photos.map(previewPhotoCard).join("")}</div></details>` : ""}
+    </div>
+  </details>`;
+}
+
+function renderPreview() {
+  clearPreviewUrls();
+  const data = state.previewData;
+  const selected = $("#preview-session").value || "all";
+  const sessions = previewSessions(data).filter((session) => selected === "all" || session.id === selected);
+  const selectedId = selected === "all" ? null : selected;
+  const quality = summarizeQuality(data, selectedId);
+  $("#preview-summary").innerHTML = `
+    <div class="quality-card"><strong>${sessions.length}</strong><span>sessions</span></div>
+    <div class="quality-card"><strong>${quality.points_captured}</strong><span>captured items</span></div>
+    <div class="quality-card"><strong>${quality.gps_percent}%</strong><span>with coordinates</span></div>
+    <div class="quality-card"><strong>${quality.gps_reference_only_count}</strong><span>wide / unknown location</span></div>`;
+  $("#preview-result-count").textContent = sessions.length
+    ? `Showing ${sessions.length} session${sessions.length === 1 ? "" : "s"} directly from this device. Nothing was exported.`
+    : "No captured sessions yet.";
+  $("#preview-content").innerHTML = sessions.length
+    ? sessions.map((session) => renderPreviewSession(session, data, { open: sessions.length === 1 })).join("")
+    : '<div class="empty-state"><strong>No captured data yet.</strong><span>Start a Route Collection or Station Survey, then return here to preview it.</span></div>';
+}
+
+function setDataTab(tab) {
+  state.dataTab = tab;
+  for (const name of ["preview", "export"]) {
+    const active = name === tab;
+    const button = $(`#${name}-tab`);
+    button.setAttribute("aria-selected", String(active));
+    button.tabIndex = active ? 0 : -1;
+    $(`#${name}-panel`).hidden = !active;
+  }
+  $("#app-subtitle").textContent = tab === "preview" ? "Review saved observations" : "Portable CSV and JSON";
+}
+
+async function renderDataView(tab = "preview") {
+  if (state.view === "survey" && state.survey) await saveSurveyNow();
+  showView("export");
+  clearInterval(state.elapsedTimer);
+  clearInterval(state.surveyTimer);
+  clearTimeout(state.surveySaveTimer);
+  state.previewData = await readAllData();
+  populateDataSessionControls(state.previewData);
+  setDataTab(tab);
+  if (tab === "preview") renderPreview();
+  else await updateQualitySummary();
+}
+
+async function renderExport() {
+  await renderDataView("export");
 }
 
 async function updateQualitySummary() {
@@ -1737,8 +2336,8 @@ async function updateQualitySummary() {
   const quality = summarizeQuality(data, sessionId);
   $("#quality-summary").innerHTML = `
     <div class="quality-card"><strong>${quality.points_captured}</strong><span>points captured</span></div>
-    <div class="quality-card"><strong>${quality.gps_percent}%</strong><span>with GPS</span></div>
-    <div class="quality-card"><strong>${quality.gps_reference_only_count}</strong><span>wide/reference GPS</span></div>
+    <div class="quality-card"><strong>${quality.gps_percent}%</strong><span>with coordinates</span></div>
+    <div class="quality-card"><strong>${quality.gps_reference_only_count}</strong><span>wide / unknown location</span></div>
     <div class="quality-card"><strong>${quality.anomalies_count}</strong><span>anomalies</span></div>`;
 }
 
@@ -1816,12 +2415,37 @@ function bindStaticEvents() {
   });
   $("#start-route").addEventListener("click", () => openSessionDialog("route"));
   $("#start-station").addEventListener("click", () => openSessionDialog("station"));
-  $("#open-export").addEventListener("click", renderExport);
+  $("#open-export").addEventListener("click", () => renderDataView("preview"));
   $("#export-home").addEventListener("click", renderHome);
+  $("#gps-indicator").addEventListener("click", () => {
+    renderLocationIndicator();
+    $("#location-dialog").showModal();
+  });
+
+  for (const tabName of ["preview", "export"]) {
+    $(`#${tabName}-tab`).addEventListener("click", () => {
+      setDataTab(tabName);
+      if (tabName === "preview") renderPreview();
+      else updateQualitySummary().catch((error) => reportError(error, "Quality summary"));
+    });
+  }
+  $(".data-tabs").addEventListener("keydown", (event) => {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    const tabName = event.key === "ArrowLeft" || event.key === "Home" ? "preview" : "export";
+    $(`#${tabName}-tab`).click();
+    $(`#${tabName}-tab`).focus();
+    event.preventDefault();
+  });
 
   $("#resume-list").addEventListener("click", (event) => {
-    const button = event.target.closest("[data-resume-id]");
-    if (button) resumeSession(button.dataset.resumeId).catch((error) => reportError(error, "Session resume"));
+    const removeButton = event.target.closest("[data-remove-session-id]");
+    if (removeButton) {
+      removeUnfinishedSession(removeButton.dataset.removeSessionId)
+        .catch((error) => reportError(error, "Session removal"));
+      return;
+    }
+    const resumeButton = event.target.closest("[data-resume-id]");
+    if (resumeButton) resumeSession(resumeButton.dataset.resumeId).catch((error) => reportError(error, "Session resume"));
   });
 
   $("#session-form").addEventListener("submit", (event) => {
@@ -1959,11 +2583,36 @@ function bindStaticEvents() {
 
   $("#survey-form").addEventListener("input", (event) => handleSurveyFieldInput(event.target));
   $("#survey-form").addEventListener("change", (event) => handleSurveyFieldInput(event.target));
+  $("#survey-form").addEventListener("toggle", (event) => {
+    if (event.target.matches?.(".survey-section") && !event.target.open) {
+      for (const hiddenHelp of $$(".field-help[open]", event.target)) hiddenHelp.open = false;
+      return;
+    }
+    const disclosure = event.target.closest?.(".field-help");
+    if (!disclosure?.open) return;
+    for (const other of $$(".field-help[open]", $("#survey-form"))) {
+      if (other !== disclosure) other.open = false;
+    }
+  }, true);
+  $("#survey-form").addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    const disclosure = $(".field-help[open]", $("#survey-form"));
+    if (!disclosure) return;
+    disclosure.open = false;
+    disclosure.querySelector("summary")?.focus();
+    event.preventDefault();
+  });
   $("#survey-form").addEventListener("click", (event) => {
     const button = event.target.closest("button");
     if (!button) return;
+    if (button.hasAttribute("data-close-survey-help")) {
+      const disclosure = button.closest(".field-help");
+      disclosure.open = false;
+      disclosure.querySelector("summary")?.focus();
+      return;
+    }
     if (button.hasAttribute("data-add-gps-sample")) {
-      addSurveyGpsSample().catch((error) => reportError(error, "GPS sample capture"));
+      addSurveyGpsSample().catch((error) => reportError(error, "Location sample capture"));
       return;
     }
     mutateSurveyFromButton(button).catch((error) => reportError(error, "Survey observation save"));
@@ -1991,6 +2640,7 @@ function bindStaticEvents() {
     if (window.confirm("End this station session? Any incomplete checklist will be preserved in the export.")) await endCurrentSession();
   });
 
+  $("#preview-session").addEventListener("change", renderPreview);
   $("#export-session").addEventListener("change", updateQualitySummary);
   $("#export-selected").addEventListener("click", () => runExport($("#export-session").value || null));
   $("#export-all").addEventListener("click", () => runExport(null));
@@ -2006,7 +2656,10 @@ function bindStaticEvents() {
       requestWakeLock();
     }
   });
-  window.addEventListener("beforeunload", clearDownloadUrls);
+  window.addEventListener("beforeunload", () => {
+    clearDownloadUrls();
+    clearPreviewUrls();
+  });
 }
 
 init().catch((error) => reportError(error, "App startup"));

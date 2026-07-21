@@ -21,7 +21,7 @@
         <strong>Transit Field Data Collector</strong>
         <span id="app-subtitle">Offline field recorder</span>
       </div>
-      <span id="gps-indicator" class="status-pill status-acquiring" role="status">GPS…</span>
+      <button id="gps-indicator" class="status-pill status-acquiring" type="button" aria-label="Location status; open explanation" aria-live="polite">Location…</button>
     </header>
 
     <main id="app" tabindex="-1">
@@ -55,7 +55,7 @@
           </button>
         </div>
 
-        <button id="open-export" class="wide-button secondary-button" type="button">Export or restore data</button>
+        <button id="open-export" class="wide-button secondary-button" type="button">Review or export data</button>
         <p id="storage-status" class="quiet center-text"></p>
       </section>
 
@@ -85,15 +85,17 @@
           <button id="nearest-dismiss" class="text-button" type="button">Dismiss</button>
         </aside>
 
-        <div class="log-heading">
-          <h2>Running log</h2>
-          <span id="route-count" class="count-badge">0 points</span>
-        </div>
-        <ol id="route-log" class="event-log" aria-live="polite"></ol>
-        <div id="route-empty" class="empty-state">
-          <strong>Ready for the first station.</strong>
-          <span>Tap STATION as you arrive. Naming happens after the timestamp is safe.</span>
-        </div>
+        <details id="route-log-panel" class="route-log-panel">
+          <summary class="log-heading">
+            <span class="log-title" role="heading" aria-level="2">Running log</span>
+            <span id="route-count" class="count-badge" role="status" aria-live="polite">0 points</span>
+          </summary>
+          <ol id="route-log" class="event-log"></ol>
+          <div id="route-empty" class="empty-state">
+            <strong>Ready for the first station.</strong>
+            <span>Tap STATION as you arrive. Naming happens after the timestamp is safe.</span>
+          </div>
+        </details>
 
         <div class="capture-spacer" aria-hidden="true"></div>
         <section class="capture-pad" aria-label="Route capture controls">
@@ -150,38 +152,71 @@
       <section id="export-view" class="view hidden" aria-labelledby="export-title">
         <header class="session-header">
           <div>
-            <p class="eyebrow">Portable, human-readable files</p>
-            <h1 id="export-title">Export &amp; Restore</h1>
+            <p class="eyebrow">Saved on this device</p>
+            <h1 id="export-title">Captured data</h1>
           </div>
           <button id="export-home" class="text-button" type="button">Home</button>
         </header>
 
-        <div id="quality-summary" class="quality-grid"></div>
-        <section class="form-card">
-          <label for="export-session">Session scope</label>
-          <select id="export-session"></select>
-          <button id="export-selected" class="wide-button primary-button" type="button">Share selected session</button>
-          <button id="export-all" class="wide-button secondary-button" type="button">Share all data</button>
-          <p class="quiet">Each export contains one CSV per table and one combined, re-importable JSON file.</p>
+        <div class="data-tabs" role="tablist" aria-label="Captured data sections">
+          <button id="preview-tab" role="tab" type="button" aria-selected="true" aria-controls="preview-panel">Preview</button>
+          <button id="export-tab" role="tab" type="button" aria-selected="false" aria-controls="export-panel" tabindex="-1">Export &amp; Restore</button>
+        </div>
+
+        <section id="preview-panel" role="tabpanel" aria-labelledby="preview-tab">
+          <section class="form-card preview-filter">
+            <label for="preview-session">Session</label>
+            <select id="preview-session"></select>
+            <p id="preview-result-count" class="quiet" role="status" aria-live="polite"></p>
+          </section>
+          <details class="location-explainer form-card">
+            <summary>How to read Location quality</summary>
+            <p>The browser reports a horizontal 95% confidence radius. Smaller and fresher is better. It does not reveal whether the fix came from satellites, Wi-Fi, mobile networks, sensors, or a combination.</p>
+            <p><strong>Our field guide:</strong> narrow is 50 m or less; wide is 51–200 m; very wide is over 200 m. Wide, stale, or unknown locations are reference only.</p>
+            <p class="quiet">High accuracy is requested, but the browser or device may ignore that request.</p>
+          </details>
+          <div id="preview-summary" class="quality-grid"></div>
+          <div id="preview-content" class="preview-content"></div>
         </section>
 
-        <section id="download-panel" class="form-card hidden">
-          <h2>Download files</h2>
-          <p>Your browser could not open a multi-file share sheet. Save the files below.</p>
-          <div id="download-links" class="download-links"></div>
-        </section>
+        <section id="export-panel" role="tabpanel" aria-labelledby="export-tab" hidden>
+          <div id="quality-summary" class="quality-grid"></div>
+          <section class="form-card">
+            <label for="export-session">Session scope</label>
+            <select id="export-session"></select>
+            <button id="export-selected" class="wide-button primary-button" type="button">Share selected session</button>
+            <button id="export-all" class="wide-button secondary-button" type="button">Share all data</button>
+            <p class="quiet">Each export contains one CSV per table and one combined, re-importable JSON file.</p>
+          </section>
 
-        <section class="form-card">
-          <h2>Restore a JSON export</h2>
-          <p>Records with matching IDs are updated; other local records are kept.</p>
-          <label class="file-button">
-            Choose combined JSON
-            <input id="import-json" type="file" accept="application/json,.json">
-          </label>
-          <p id="import-result" role="status"></p>
+          <section id="download-panel" class="form-card hidden">
+            <h2>Download files</h2>
+            <p>Your browser could not open a multi-file share sheet. Save the files below.</p>
+            <div id="download-links" class="download-links"></div>
+          </section>
+
+          <section class="form-card">
+            <h2>Restore a JSON export</h2>
+            <p>Records with matching IDs are updated; other local records are kept.</p>
+            <label class="file-button">
+              Choose combined JSON
+              <input id="import-json" type="file" accept="application/json,.json">
+            </label>
+            <p id="import-result" role="status"></p>
+          </section>
         </section>
       </section>
     </main>
+
+    <dialog id="location-dialog" class="modal">
+      <form method="dialog">
+        <h2>Location quality</h2>
+        <p id="location-dialog-status"></p>
+        <p>The displayed radius is the browser/operating system’s reported horizontal 95% confidence radius. Smaller and fresher is better.</p>
+        <p>The browser does not expose whether a fix uses satellites, Wi-Fi, mobile networks, sensors, or a fused combination. High accuracy is requested but not guaranteed.</p>
+        <div class="dialog-actions"><button class="primary-button" value="close">Close</button></div>
+      </form>
+    </dialog>
 
     <dialog id="session-dialog" class="modal">
       <form id="session-form" method="dialog">
@@ -263,7 +298,7 @@
           <button type="button" data-anomaly="skipped_station">Skipped station</button>
           <button type="button" data-anomaly="station_closed">Station closed</button>
           <button type="button" data-anomaly="signal_lost">Signal lost</button>
-          <button type="button" data-anomaly="gps_lost">GPS lost</button>
+          <button type="button" data-anomaly="gps_lost">Location lost</button>
           <button type="button" data-anomaly="service_disruption">Service disruption</button>
           <button type="button" data-anomaly="other">Other</button>
         </div>
