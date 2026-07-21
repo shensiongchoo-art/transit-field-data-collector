@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "transit-field-data-collector-";
-const CACHE_VERSION = "v2";
+const CACHE_VERSION = "v4";
 const STATIC_CACHE = `${CACHE_PREFIX}${CACHE_VERSION}`;
 
 const CORE_ASSETS = [

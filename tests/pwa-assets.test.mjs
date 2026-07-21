@@ -40,6 +40,7 @@ test("HTML points to the local manifest, module, iOS icon, and disabled bus UI",
 
 test("service worker's core cache covers every runtime module and reference asset", async () => {
   const worker = await read("service-worker.js");
+  assert.match(worker, /CACHE_VERSION = "v4"/);
   for (const path of [
     "./index.html", "./styles.css", "./manifest.webmanifest", "./stations-seed.json",
     "./rail-reference.json",

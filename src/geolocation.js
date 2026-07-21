@@ -4,15 +4,28 @@ const DEFAULT_OPTIONS = Object.freeze({
   timeout: 10_000,
 });
 
+export const LOCATION_PROVENANCE = Object.freeze({
+  location_source: "browser_geolocation",
+  location_provider: "not_exposed",
+  high_accuracy_requested: true,
+});
+
+export function locationAccuracyBand(accuracy) {
+  if (!Number.isFinite(accuracy)) return "unknown";
+  if (accuracy <= 50) return "narrow";
+  if (accuracy <= 200) return "wide";
+  return "very-wide";
+}
+
 const STATUS_MESSAGES = Object.freeze({
-  ok: "GPS ready",
-  stale: "Using an older GPS fix",
-  acquiring: "Finding GPS position",
-  denied: "GPS permission denied",
-  unavailable: "GPS position unavailable",
-  timeout: "GPS request timed out",
-  unsupported: "GPS is not supported",
-  error: "GPS error",
+  ok: "Location ready",
+  stale: "Using an older location fix",
+  acquiring: "Finding location",
+  denied: "Location permission denied",
+  unavailable: "Location unavailable",
+  timeout: "Location request timed out",
+  unsupported: "Location is not supported",
+  error: "Location error",
 });
 
 function statusFromError(error) {
@@ -108,6 +121,7 @@ export class GeolocationTracker {
     if (!this.lastFix) {
       return {
         timestamp,
+        ...LOCATION_PROVENANCE,
         lat: null,
         long: null,
         gps_accuracy_m: null,
@@ -118,6 +132,7 @@ export class GeolocationTracker {
     const ageMs = Math.max(0, Date.now() - this.lastFix.captured_at_ms);
     return {
       timestamp,
+      ...LOCATION_PROVENANCE,
       lat: this.lastFix.lat,
       long: this.lastFix.long,
       gps_accuracy_m: this.lastFix.gps_accuracy_m,
@@ -128,6 +143,7 @@ export class GeolocationTracker {
   requestFreshFix({ timeout = DEFAULT_OPTIONS.timeout } = {}) {
     if (!this.geolocation) {
       return Promise.resolve({
+        ...LOCATION_PROVENANCE,
         lat: null,
         long: null,
         gps_accuracy_m: null,
@@ -142,6 +158,7 @@ export class GeolocationTracker {
           this.status = "ok";
           this.emit();
           resolve({
+            ...LOCATION_PROVENANCE,
             lat: this.lastFix.lat,
             long: this.lastFix.long,
             gps_accuracy_m: this.lastFix.gps_accuracy_m,
@@ -152,6 +169,7 @@ export class GeolocationTracker {
           this.status = statusFromError(error);
           this.emit();
           resolve({
+            ...LOCATION_PROVENANCE,
             lat: null,
             long: null,
             gps_accuracy_m: null,

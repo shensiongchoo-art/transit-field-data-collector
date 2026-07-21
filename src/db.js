@@ -257,6 +257,48 @@ export async function getOpenSessions() {
     .sort((left, right) => right.started_at.localeCompare(left.started_at));
 }
 
+export async function deleteUnfinishedSession(sessionId) {
+  const db = await openTransitDB();
+  const transaction = db.transaction(STORE_NAMES, "readwrite");
+  const sessionStore = transaction.objectStore("sessions");
+
+  try {
+    const session = await requestAsPromise(sessionStore.get(sessionId));
+    if (!session) throw new Error("Unfinished session not found.");
+    if (session.is_deleted) throw new Error("This session has already been removed.");
+    if (session.ended_at) throw new Error("Completed sessions cannot be removed from the unfinished list.");
+
+    const childStores = STORE_NAMES.filter((storeName) => storeName !== "sessions");
+    const childrenByStore = Object.fromEntries(await Promise.all(
+      childStores.map(async (storeName) => [
+        storeName,
+        await requestAsPromise(
+          transaction.objectStore(storeName).index("by_session_id").getAll(IDBKeyRange.only(sessionId)),
+        ),
+      ]),
+    ));
+
+    sessionStore.delete(sessionId);
+    for (const storeName of childStores) {
+      const store = transaction.objectStore(storeName);
+      for (const record of childrenByStore[storeName]) store.delete(record.id);
+    }
+
+    await transactionAsPromise(transaction);
+    const deletedCounts = Object.fromEntries(
+      childStores.map((storeName) => [storeName, childrenByStore[storeName].length]),
+    );
+    return {
+      session_id: sessionId,
+      deleted_counts: deletedCounts,
+      total_records: 1 + Object.values(deletedCounts).reduce((total, count) => total + count, 0),
+    };
+  } catch (error) {
+    if (!transaction.error) transaction.abort();
+    throw error;
+  }
+}
+
 export async function readAllData() {
   const entries = await Promise.all(
     STORE_NAMES.map(async (storeName) => [storeName, await getAllRecords(storeName)]),

@@ -10,10 +10,11 @@ The runtime is plain HTML, CSS, and JavaScript modules. Node.js is used only for
 
 - Product name: **Transit Field Data Collector**, taken directly from the build prompt.
 - Capture data is committed to IndexedDB before the UI reports success. A STATION tap stamps its ISO timestamp synchronously, writes a record with the best current GPS snapshot, and leaves an editable pending row without interrupting the capture controls. If the app closes before naming, the unnamed arrival remains in the resumable log.
-- A continuous geolocation watch maintains a recent fix. Every capture also starts a non-blocking fresh-position request. Initial and later fixes are retained in `gps_samples`; GPS never gates or cancels a record.
+- A continuous geolocation watch maintains a recent fix. Every capture also starts a non-blocking fresh-position request. Initial and later fixes are retained in `gps_samples`; location never gates or cancels a record. `enableHighAccuracy: true` is a request only. Web Geolocation does not expose GNSS/Wi-Fi/cell/fused provider type or satellite strength, so records explicitly keep `location_provider: "not_exposed"` and `high_accuracy_requested: true`.
 - The prompt omitted `gps_status` from station surveys and omitted GPS accuracy/status from photos. Both were added. Sessions also store their start-time GPS snapshot for consistent provenance.
-- The prompt required soft deletion without defining fields. Mutable records use `is_deleted`, `deleted_at`, and `updated_at`. Deleted rows are hidden from logs and metrics but remain in exports as audit tombstones.
+- The prompt required soft deletion without defining fields. Mutable individual observations use `is_deleted`, `deleted_at`, and `updated_at`; those rows remain in exports as audit tombstones. Home’s explicit **Remove unfinished session** action is different: it uses one IndexedDB transaction to permanently delete the unfinished parent plus all linked capture rows and photo blobs. Completed sessions are rejected.
 - Station-survey drafts are written as soon as a station session starts. Timestamped arrivals, walk-timer actions, exclusions, and checklist chips save immediately; typed form fields use a short autosave debounce. `is_complete` and `completed_at` distinguish drafts from completed checklists.
+- Station-survey sections use native, default-collapsed disclosures with compact saved-state summaries. Tap-accessible native help disclosures explain every question with a purpose and example; their open state is UI-only and is preserved across same-survey rerenders. Completion flags change only through their explicit controls.
 - An interchange walk timer persists `_walk_started_at`; therefore refresh/background time is retained. `walk_seconds` is filled on Stop and stored with physical endpoints, path, movement mode, and conditions. Unknown `covered` values remain `null` until observed.
 - Photos keep the app position in `lat`/`long` and embedded coordinates separately in `exif_lat`/`exif_long`. Embedded GPS never overwrites the app observation. The local parser handles JPEG EXIF and scans HEIC/HEIF data for EXIF or TIFF payloads; stripped or unreadable metadata is recorded rather than treated as an error. Startup resumes any EXIF analysis interrupted after the photo blob was committed.
 - Photo insertion and attachment to a route point or station survey occur in one IndexedDB transaction.
@@ -21,14 +22,15 @@ The runtime is plain HTML, CSS, and JavaScript modules. Node.js is used only for
 - `rail-reference.json` supplies ordered route/station selectors for six MRT/LRT lines, KL Monorail, two KTM Komuter lines, and two KLIA rail services. It is generated from official feeds and private planner aliases. The existing reference seed remains supplemental; free text always remains available and recorded observations override suggestions only for that record.
 - Export JSON is the lossless interchange format. Photo blobs are base64-encoded there. Photo CSV contains metadata and points to the combined JSON instead of duplicating large binary data.
 - Import is an atomic merge by record ID. The newer matching record wins, append-only GPS/arrival/photo evidence and nested interchange/exit/walk evidence are combined, local tombstones are preserved, and nonmatching local rows remain. Derived metrics are ignored on import and recomputed on the next export.
+- The Captured Data **Preview** tab reads IndexedDB directly and creates temporary local object URLs only for photo thumbnails. It does not serialize, share, or download records. Object URLs are revoked on rerender or view exit.
 
 ## Project layout
 
-- `index.html` — app shell, route controls, dialogs, export/restore UI.
+- `index.html` — app shell, route controls, dialogs, captured-data preview, and export/restore UI.
 - `styles.css` — mobile-first layout, large one-hand controls, safe-area support.
 - `src/app.js` — UI state, capture ordering, session recovery, survey drafts, photos, EXIF parsing.
-- `src/db.js` — IndexedDB schema, migrations, queries, soft deletion, atomic photo links, import.
-- `src/geolocation.js` — continuous GPS tracking, synchronous snapshots, non-blocking fresh fixes.
+- `src/db.js` — IndexedDB schema, migrations, queries, soft deletion, atomic unfinished-session cascade removal, photo links, and import.
+- `src/geolocation.js` — continuous browser location tracking, synchronous snapshots, non-blocking fresh fixes, and provider-unknown provenance.
 - `src/export.js` — derived metrics, quality summary, RFC4180 CSV, lossless JSON, restore.
 - `src/reference-data.js` — seed loading, aliases, recent-first search, haversine/nearest station.
 - `stations-seed.json` — bundled runtime station reference.
@@ -56,7 +58,7 @@ Object stores:
 
 All stores use `id` as the key path. Capture stores are indexed by `session_id` and `timestamp`; station-linked stores have appropriate station/stop indexes. Bus storage exists, but its UI is deliberately disabled.
 
-The capture-wide GPS status values are:
+The capture-wide raw `gps_status` values are retained for compatibility:
 
 - `ok` — a recent or fresh usable fix.
 - `stale` — coordinates exist, but the watched fix is older than 30 seconds.
@@ -66,6 +68,8 @@ The capture-wide GPS status values are:
 - `timeout` — fresh-position request timed out.
 - `unsupported` — no browser geolocation support.
 - `error` — unclassified geolocation failure.
+
+The visible UI calls this **Location**, not GPS, because the source is opaque. `gps_accuracy_m` is the browser/OS-reported horizontal 95% confidence radius in metres. The current collector heuristics are narrow at 50 m or less, wide at 51–200 m, and very wide above 200 m. The header recalculates staleness every five seconds even when the watch emits no new callback.
 
 When adding schema version 2, increase `DB_VERSION` in `src/db.js` and append a migration to `MIGRATIONS`. Never modify a shipped migration in place. An upgrade must preserve all existing capture rows and photo blobs.
 
@@ -130,7 +134,7 @@ Derived metrics are computed from nondeleted route rows at export time:
 - transfer-walk seconds from matched start/end pairs;
 - consecutive GPS dropout zones where status is not `ok`.
 
-The quality percentage uses retained GPS samples across route points, station surveys, photos, and bus points in the selected scope. The summary separately counts wide/reference-only GPS samples (reported accuracy over 50 metres or unknown), and status counts remain in JSON. The 50/200 metre UI bands are collector heuristics; W3C defines the reported accuracy value itself as a 95% confidence radius.
+The quality percentage uses retained location samples across route points, station surveys, photos, and bus points in the selected scope. The summary separately counts wide/reference-only samples (reported accuracy over 50 metres or unknown), and raw status counts remain in JSON. The 50/200 metre UI bands are collector heuristics; W3C defines the reported accuracy value itself as a 95% confidence radius.
 
 CSV cells are quoted and nested structures are JSON-encoded. User strings that begin with spreadsheet formula characters are prefixed with an apostrophe in CSV only. Combined JSON retains the exact value.
 
@@ -179,6 +183,9 @@ Automated tests cover:
 - station normalization, safe aliases, recent-first search, null-coordinate exclusion, and haversine distance;
 - ordered rail route coverage, station order, destination-direction selection, and expected-station progression;
 - nonblocking unsupported/denied GPS and synchronous watched-fix snapshots;
+- provider-unknown/high-accuracy-request provenance and location-quality boundaries;
+- atomic unfinished-session cascade removal while preserving unrelated sessions;
+- captured-data Preview tab and accessible tab/location-explainer contracts;
 - hop/pause/transfer/dwell/dropout metrics;
 - data-quality calculations and CSV quoting/formula protection;
 - combined JSON photo-blob round trip and per-session filtering;

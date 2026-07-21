@@ -1,6 +1,6 @@
 # Transit Field Data Collector
 
-Mobile-first, offline-first PWA for recording transit ground truth in the Klang Valley: station arrivals, hop and dwell times, interchange walks, facilities, anomalies, crowding, GPS, and photos.
+Mobile-first, offline-first PWA for recording transit ground truth in the Klang Valley: station arrivals, hop and dwell times, interchange walks, facilities, anomalies, crowding, browser location, and photos.
 
 ## Live app
 
@@ -11,9 +11,11 @@ Open the site once while online, then install it or add it to your phone’s hom
 ## Features
 
 - Immediate one-tap route-event persistence before station naming.
-- Offline session recovery with no account or backend.
-- Nonblocking GPS with accuracy and status provenance.
+- Offline session recovery plus permanent removal of unwanted unfinished sessions, with no account or backend.
+- Nonblocking browser location with reported radius, freshness, and explicit provider-unknown provenance.
 - Route collection, station surveys, photos, EXIF GPS, anomalies, and walk timers.
+- Compact default-collapsed survey cards with tap-friendly contextual help and examples.
+- In-app preview of captured sessions, observations, surveys, photos, and location details without exporting.
 - CSV files for each table plus lossless combined JSON export and restore.
 - Installable PWA for static hosting.
 
